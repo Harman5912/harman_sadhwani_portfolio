@@ -44,8 +44,19 @@ export default function ProjectModal({ project, onClose }: ProjectModalProps) {
               src={project.video}
               poster={project.image}
               autoPlay
-              controls
+              muted
+              playsInline
               loop
+              onLoadedMetadata={(e) => {
+                e.currentTarget.muted = true;
+                e.currentTarget.volume = 0;
+              }}
+              onVolumeChange={(e) => {
+                if (!e.currentTarget.muted || e.currentTarget.volume !== 0) {
+                  e.currentTarget.muted = true;
+                  e.currentTarget.volume = 0;
+                }
+              }}
               className="w-full h-full object-cover"
             />
           ) : (

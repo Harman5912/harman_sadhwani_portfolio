@@ -175,6 +175,16 @@ export default function WorksSection({ onSelectProject }: WorksSectionProps) {
                             loop
                             muted
                             playsInline
+                            onLoadedMetadata={(e) => {
+                              e.currentTarget.muted = true;
+                              e.currentTarget.volume = 0;
+                            }}
+                            onVolumeChange={(e) => {
+                              if (!e.currentTarget.muted || e.currentTarget.volume !== 0) {
+                                e.currentTarget.muted = true;
+                                e.currentTarget.volume = 0;
+                              }
+                            }}
                             className="w-full h-full object-cover"
                           />
                         ) : (
@@ -327,6 +337,16 @@ export default function WorksSection({ onSelectProject }: WorksSectionProps) {
                       loop
                       muted
                       playsInline
+                      onLoadedMetadata={(e) => {
+                        e.currentTarget.muted = true;
+                        e.currentTarget.volume = 0;
+                      }}
+                      onVolumeChange={(e) => {
+                        if (!e.currentTarget.muted || e.currentTarget.volume !== 0) {
+                          e.currentTarget.muted = true;
+                          e.currentTarget.volume = 0;
+                        }
+                      }}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
                   ) : (
