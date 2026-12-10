@@ -3,6 +3,7 @@ export interface ProjectItem {
   name: string;
   tagline: string;
   category: string;
+  outcome: string;
   description: string;
   technologies: string[];
   year: string;
@@ -36,13 +37,12 @@ export interface AchievementItem {
   description: string;
   badgeLabel: string;
   certificateRef: string;
-  color: string;
 }
 
 export interface SkillNode {
   name: string;
   context: string;
-  level: number; // 1-100
+  level: number;
   iconTag: string;
 }
 
@@ -53,50 +53,114 @@ export interface SkillCategory {
   skills: SkillNode[];
 }
 
-export const portfolioData = {
-  profile: {
-    name: 'Harman Sadhwani',
-    title: 'Creative Developer | Full-Stack Developer | AI Systems Builder',
-    tagline: 'Creative Developer · Full-Stack Engineer · AI Systems Builder',
-    bio: 'BCA scholar and creative developer building web applications, autonomous AI workflows, and high-performance interfaces.',
-    secondaryBio: 'Focused on the intersection of real-time 3D graphics, LLM agent ecosystems, and distributed cloud engineering — building software where engineering precision meets thoughtful design.',
-    status: 'Available for World-Class Engineering Opportunities',
-    location: 'India',
-    avatar: '/Harman.jpg',
-    resumeUrl: '/Harman_Sadhwani_Resume.pdf',
+export const studioData = {
+  brand: {
+    name: 'Crown Pierce',
+    monogram: 'CP',
+    subtitle: 'Creative Systems & Agentic AI',
+    headlinePrimary: 'Autonomous AI & creative systems,',
+    headlineSecondary: 'engineered for precision.',
+    tagline: 'Creative Systems · Full-Stack Architecture · Agentic AI',
+    bio: 'Building autonomous AI ecosystems, spatial 3D WebGL interfaces, and resilient full-stack platforms where technical rigor meets uncompromising design.',
+    secondaryBio:
+      'Operating at the intersection of real-time 3D graphics, multi-agent LLM orchestration, and distributed cloud infrastructure — turning ambitious concepts into production software.',
+    status: 'Available for Flagship Engineering & AI Architecture',
+    location: 'India · Global Remote',
+    portrait: '/portrait.jpg',
+    dossierUrl: '/dossier.pdf',
     stats: [
-      { label: 'Major Flagships', value: '3+' },
-      { label: 'Hackathons & Awards', value: '14+' },
-      { label: 'Interactive Prototypes', value: '25+' },
-      { label: 'Certifications', value: '14' },
+      { label: 'Major Flagships', value: '03+' },
+      { label: 'Honors & Awards', value: '14+' },
+      { label: 'Live Prototypes', value: '25+' },
+      { label: 'Verified Credentials', value: '14' },
     ],
     pillars: [
       {
+        code: '01',
         title: 'Creative WebGL & 3D',
-        description: 'Building high-performance interactive interfaces with Three.js, React Three Fiber, custom shaders, and instanced particles.',
-        accent: 'from-amber-400 to-yellow-600',
+        description:
+          'High-frame-rate spatial interfaces engineered with Three.js, React Three Fiber, custom GLSL shaders, and instanced geometry.',
       },
       {
+        code: '02',
         title: 'Agentic AI Systems',
-        description: 'Engineering autonomous agents, local model orchestration (Ollama), multi-tool execution pipelines, and RAG architectures.',
-        accent: 'from-blue-400 to-indigo-600',
+        description:
+          'Autonomous execution pipelines, local Ollama inference routing, multi-tool orchestration, and semantic RAG architectures.',
       },
       {
+        code: '03',
         title: 'Full-Stack Architecture',
-        description: 'End-to-end web applications with React, TypeScript, Python microservices, REST APIs, and scalable database backends.',
-        accent: 'from-emerald-400 to-teal-600',
+        description:
+          'End-to-end production platforms powered by React, TypeScript, Python microservices, REST APIs, and cloud SQL backends.',
       },
       {
+        code: '04',
         title: 'Competitive Prototyping',
-        description: 'Proven track record across national hackathons, technical conferences, and rapid innovation sprint showcases.',
-        accent: 'from-purple-400 to-pink-600',
+        description:
+          'Battle-tested delivery across national hackathons, international research conferences, and rapid technical showcases.',
+      },
+    ],
+    whyCards: [
+      {
+        title: 'Hybrid Local & Cloud AI',
+        description: 'Seamless routing between private on-device Ollama models and frontier cloud LLMs.',
+      },
+      {
+        title: '60fps Spatial Craft',
+        description: 'Custom shaders and GPU-light WebGL pipelines tuned for crisp responsiveness.',
+      },
+      {
+        title: 'Production-First Delivery',
+        description: 'End-to-end ownership from AST diagnostics and database schemas to edge deployment.',
+      },
+      {
+        title: 'Competition Proven',
+        description: '14+ verified honors across national hackathons, tech expos, and research symposia.',
+      },
+    ],
+    processSteps: [
+      {
+        step: '01',
+        title: 'Architecture',
+        subtitle: 'SYSTEM DESIGN',
+        description: 'Map data flows, API contracts, and agent boundaries before writing code.',
+      },
+      {
+        step: '02',
+        title: 'Orchestration',
+        subtitle: 'AI & TOOLING',
+        description: 'Integrate MCP servers, RAG retrieval, and hybrid local/cloud LLM reasoning.',
+      },
+      {
+        step: '03',
+        title: 'Interface',
+        subtitle: '3D & FRONTEND',
+        description: 'Craft razor-sharp React interfaces with GPU-accelerated motion and WebGL depth.',
+      },
+      {
+        step: '04',
+        title: 'Deployment',
+        subtitle: 'CLOUD & EDGE',
+        description: 'Ship resilient services with automated CI/CD, telemetry, and production monitoring.',
       },
     ],
   },
+  milestonesMarquee: [
+    'CROWN PIERCE',
+    'KEYS.AI ECOSYSTEM',
+    'CROWN CODE CLI',
+    'REVIEWBOT PLATFORM',
+    'WEB-KRITI WINNER',
+    'EXUBERANCE 26 MEDALIST',
+    'SMART INDIA HACKATHON',
+    'ICHIS-2026 RESEARCH',
+    'HACKTOBERFEST MLH',
+    'MSME IDEA 6.0',
+  ],
   education: {
     degree: 'Bachelor of Computer Applications (BCA)',
     focus: 'Software Engineering, 3D Web Graphics, Database Architecture, & Autonomous AI Experimentation',
-    status: 'Active BCA Developer & Technical Project Architect',
+    status: 'Active BCA Scholar & Principal Systems Architect',
     institution: 'University Technical Program',
   },
   experience: [
@@ -159,7 +223,7 @@ export const skillsCategories: SkillCategory[] = [
       { name: 'React & React Three Fiber', context: 'Declarative 3D scene graphs, hooks, state & virtual DOM', level: 94, iconTag: 'R3F' },
       { name: 'GSAP & ScrollTrigger', context: 'Animation timelines, camera transitions & scroll behaviour', level: 93, iconTag: 'GSAP' },
       { name: 'Angular', context: 'Structured single-page application architecture & reactive templates', level: 84, iconTag: 'NG' },
-      { name: 'Tailwind CSS & Modern Styling', context: 'High-fashion glassmorphism, fluid typography & micro-interactions', level: 96, iconTag: 'CSS' },
+      { name: 'Tailwind CSS & Modern Styling', context: 'Precision architectural layouts, fluid typography & micro-interactions', level: 96, iconTag: 'CSS' },
       { name: 'HTML5 & Canvas APIs', context: 'Semantic markup, accessible structures & 2D/3D canvas rendering', level: 95, iconTag: 'HTML' },
     ],
   },
@@ -183,10 +247,11 @@ export const flagshipProjects: ProjectItem[] = [
     id: 'keys-ai',
     name: 'Keys.AI',
     tagline: 'Autonomous AI Assistant & Agentic Computing Ecosystem',
-    category: 'AI Ecosystem & Agentic OS',
+    category: 'Agentic OS',
+    outcome: 'HYBRID LOCAL + CLOUD ORCHESTRATION',
     description:
-      'Keys.AI is an advanced AI assistant ecosystem engineered for natural computer interaction, intelligent OS-level automation, direct application control, and local/cloud model orchestration. Features deep integration with VS Code, browser automation, and local Ollama inference.',
-    technologies: ['Python', 'Agentic AI', 'Local Ollama', 'LLM APIs', 'VS Code Integration', 'Browser Automation', 'Crown Code'],
+      'Advanced AI assistant ecosystem engineered for natural computer interaction, intelligent OS-level automation, VS Code workspace control, browser workflows, and local Ollama inference.',
+    technologies: ['Python', 'Agentic AI', 'Local Ollama', 'LLM APIs', 'VS Code', 'Browser Automation'],
     year: '2026',
     status: 'Completed',
     type: 'Flagship',
@@ -208,10 +273,11 @@ export const flagshipProjects: ProjectItem[] = [
     id: 'crown-code',
     name: 'Crown Code Terminal Agent',
     tagline: 'Autonomous CLI & Agentic Developer Environment',
-    category: 'Autonomous Developer Tooling',
+    category: 'Developer Tooling',
+    outcome: 'MULTI-FILE AST REFACTORING ENGINE',
     description:
-      'A flagship agentic engineering system developed under Crown Pierce designed to bring autonomous code reasoning, multi-file architectural refactoring, terminal execution, and developer workflow orchestration into the developer CLI.',
-    technologies: ['Python', 'AI Agents', 'Agentic Architecture', 'Ollama', 'CLI Automation', 'AST Parsing', 'Crown Pierce'],
+      'Flagship agentic engineering CLI built under Crown Pierce bringing autonomous code reasoning, multi-file refactoring, dependency graph indexing, and sandboxed terminal execution.',
+    technologies: ['Python', 'AI Agents', 'Ollama', 'CLI Automation', 'AST Parsing', 'Crown Pierce'],
     year: '2026',
     status: 'Coming Soon',
     type: 'Flagship',
@@ -232,10 +298,11 @@ export const flagshipProjects: ProjectItem[] = [
     id: 'reviewbot',
     name: 'ReviewBOT',
     tagline: 'AI-Assisted Intelligent Code Review & Analysis Platform',
-    category: 'AI Developer Platform',
+    category: 'AI Platform',
+    outcome: 'LIVE GITHUB PR DIAGNOSTICS',
     description:
-      'ReviewBOT is an AI-assisted code review platform that connects seamlessly to GitHub repositories to inspect pull requests, perform AST-level code diagnostics, identify architectural vulnerabilities, and generate intelligent suggestions.',
-    technologies: ['Python', 'JavaScript', 'GitHub API', 'Firebase', 'REST APIs', 'LLMs', 'Render'],
+      'AI-assisted code review platform connecting seamlessly to GitHub repositories to inspect pull requests, run AST-level diagnostics, surface vulnerabilities, and persist audit history.',
+    technologies: ['Python', 'JavaScript', 'GitHub API', 'Firebase', 'REST APIs', 'Render'],
     year: '2026',
     status: 'Completed',
     type: 'Flagship',
@@ -261,7 +328,9 @@ export const additionalProjects: ProjectItem[] = [
     name: "Exuberance'26 Tech Expo Showcase",
     tagline: '1st Runner-Up Award Winning Live Technical Demonstration',
     category: 'Competition System',
-    description: 'Interactive technical prototype demonstrating real-time software orchestration and AI integration, securing First Runner-Up trophy at Exuberance 26.',
+    outcome: '1ST RUNNER-UP · EXUBERANCE 26',
+    description:
+      'Interactive technical prototype demonstrating real-time software orchestration and AI integration, securing First Runner-Up trophy at Exuberance 26.',
     technologies: ['Python', 'React', 'AI Integration', 'Interactive UI'],
     year: '2026',
     status: 'Completed',
@@ -276,7 +345,9 @@ export const additionalProjects: ProjectItem[] = [
     name: 'Hackathon 2.0 Runner-Up Solution',
     tagline: '2nd Position Competitive Full-Stack Software Prototype',
     category: 'Competitive Hackathon',
-    description: 'High-speed 48-hour competitive prototype combining responsive UI and backend API pipelines, earning 2nd Position in Hackathon 2.0.',
+    outcome: '2ND POSITION MEDALIST',
+    description:
+      'High-speed 48-hour competitive prototype combining responsive UI and backend API pipelines, earning 2nd Position in Hackathon 2.0.',
     technologies: ['JavaScript', 'Python', 'REST APIs', 'Tailwind CSS'],
     year: '2026',
     status: 'Completed',
@@ -291,7 +362,9 @@ export const additionalProjects: ProjectItem[] = [
     name: 'Why AI Era Breaks Traditional Education?',
     tagline: 'ICHIS-2026 International Conference 2nd Runner-Up Research',
     category: 'Academic Research',
-    description: 'Analytical research poster examining the paradigm shift from traditional memorization to agentic AI-assisted exploratory education.',
+    outcome: '2ND RUNNER-UP · ICHIS-2026',
+    description:
+      'Analytical research poster examining the paradigm shift from traditional memorization to agentic AI-assisted exploratory education.',
     technologies: ['Generative AI', 'Agentic Systems', 'Data Analysis'],
     year: '2026',
     status: 'Completed',
@@ -306,7 +379,9 @@ export const additionalProjects: ProjectItem[] = [
     name: "Enhancing Women's Safety Using Technology",
     tagline: 'National Conference 1st Position Paper Presentation',
     category: 'Academic Research',
-    description: 'First-place research framework and connected emergency response application architecture designed for rapid alerts and safety tracking.',
+    outcome: '1ST POSITION RESEARCH PAPER',
+    description:
+      'First-place research framework and connected emergency response application architecture designed for rapid alerts and safety tracking.',
     technologies: ['Application Design', 'Emergency APIs', 'Database Architecture'],
     year: '2025',
     status: 'Completed',
@@ -321,7 +396,9 @@ export const additionalProjects: ProjectItem[] = [
     name: 'Smart India Hackathon 2025 Solution',
     tagline: 'National SIH Evaluation - Qualified for Round 2',
     category: 'National Hackathon',
-    description: 'Architected software solution addressing real-world problem statements, successfully advancing through competitive national SIH rounds.',
+    outcome: 'ROUND 2 QUALIFIED · SIH 2025',
+    description:
+      'Architected software solution addressing real-world problem statements, successfully advancing through competitive national SIH rounds.',
     technologies: ['Python', 'JavaScript', 'REST APIs', 'SQL'],
     year: '2025',
     status: 'Completed',
@@ -336,7 +413,9 @@ export const additionalProjects: ProjectItem[] = [
     name: 'MSME Idea Hackathon 6.0 Innovation',
     tagline: 'Second Round Qualified Enterprise Solution',
     category: 'Enterprise Innovation',
-    description: 'Software innovation prototype tailored for MSME enterprise automation, advancing into the second competitive stage of MSME Idea Hackathon 6.0.',
+    outcome: 'SECOND ROUND QUALIFIED',
+    description:
+      'Software innovation prototype tailored for MSME enterprise automation, advancing into the second competitive stage of MSME Idea Hackathon 6.0.',
     technologies: ['Web Architecture', 'Python', 'Relational DB', 'Automation'],
     year: '2026',
     status: 'Completed',
@@ -351,7 +430,9 @@ export const additionalProjects: ProjectItem[] = [
     name: 'Hackofiesta 6.0 — AISpire UP Build',
     tagline: 'AISpire UP Hackathon (Supported by Microsoft & Deloitte)',
     category: 'AI Hackathon',
-    description: 'Competitive AI application developed during Hackofiesta 6.0 AISpire UP Hackathon supported by Microsoft and Deloitte.',
+    outcome: 'YELLOW RIBBON MEDALIST',
+    description:
+      'Competitive AI application developed during Hackofiesta 6.0 AISpire UP Hackathon supported by Microsoft and Deloitte.',
     technologies: ['Generative AI', 'Python', 'React', 'AI APIs'],
     year: '2025',
     status: 'Completed',
@@ -371,10 +452,10 @@ export const achievementsList: AchievementItem[] = [
     dateOrContext: '2026 · Technical Exhibition',
     category: 'Award',
     highlight: 'Trophy · Blue Ribbon Medal',
-    description: "Awarded First Runner-Up at the Exuberance'26 Tech Expo with Trophy and Blue Ribbon Medal for live software demonstration and technical innovation.",
+    description:
+      "Awarded First Runner-Up at the Exuberance'26 Tech Expo with Trophy and Blue Ribbon Medal for live software demonstration and technical innovation.",
     badgeLabel: '1st Runner-Up',
     certificateRef: '/c1.jpeg',
-    color: '#D4AF37',
     group: 'Technical Competitions',
   },
   {
@@ -384,10 +465,10 @@ export const achievementsList: AchievementItem[] = [
     dateOrContext: '2026 · International Conference',
     category: 'Conference',
     highlight: 'Trophy · "Why AI Era Breaks Traditional Education?"',
-    description: 'Secured Second Runner-Up in the Poster Presentation track at ICHIS-2026 with research analyzing the cognitive and pedagogical disruption of AI agents.',
+    description:
+      'Secured Second Runner-Up in the Poster Presentation track at ICHIS-2026 with research analyzing the cognitive and pedagogical disruption of AI agents.',
     badgeLabel: '2nd Runner-Up',
     certificateRef: '/c2.jpeg',
-    color: '#EAD7A1',
     group: 'Institutional Recognition',
   },
   {
@@ -400,7 +481,6 @@ export const achievementsList: AchievementItem[] = [
     description: 'Official Poster Presentation certificate at the ICHIS-2026 International Conference.',
     badgeLabel: 'Research Paper',
     certificateRef: '/c3.jpeg',
-    color: '#C5A059',
     group: 'Institutional Recognition',
   },
   {
@@ -410,10 +490,10 @@ export const achievementsList: AchievementItem[] = [
     dateOrContext: 'March 2026 · Competitive Hackathon',
     category: 'Hackathon',
     highlight: 'Blue Ribbon Medal · 2nd Position',
-    description: 'Earned Second Position and Blue Ribbon Medal in Hackathon 2.0 through rapid prototyping and robust full-stack execution.',
+    description:
+      'Earned Second Position and Blue Ribbon Medal in Hackathon 2.0 through rapid prototyping and robust full-stack execution.',
     badgeLabel: '2nd Position',
     certificateRef: '/c4.jpeg',
-    color: '#D4AF37',
     group: 'Hackathons & Innovation',
   },
   {
@@ -423,10 +503,10 @@ export const achievementsList: AchievementItem[] = [
     dateOrContext: '2025 · SIH Internal & Zonal Round',
     category: 'Hackathon',
     highlight: 'National SIH Evaluation · Round 2 Qualified',
-    description: 'Qualified for the Second Round of Smart India Hackathon after competing in the rigorous Internal SIH 2025 evaluation.',
+    description:
+      'Qualified for the Second Round of Smart India Hackathon after competing in the rigorous Internal SIH 2025 evaluation.',
     badgeLabel: 'Round 2 Qualified',
     certificateRef: '/c5.jpeg',
-    color: '#F5E4B5',
     group: 'Hackathons & Innovation',
   },
   {
@@ -436,10 +516,10 @@ export const achievementsList: AchievementItem[] = [
     dateOrContext: 'National Conference Track',
     category: 'Conference',
     highlight: '"Enhancing Women\'s Safety Using Technology"',
-    description: 'Presented research paper exploring digital protective networks and real-time safety automation at the National Conference.',
+    description:
+      'Presented research paper exploring digital protective networks and real-time safety automation at the National Conference.',
     badgeLabel: '1st Position Paper',
     certificateRef: '/c6.jpeg',
-    color: '#D4AF37',
     group: 'Technical Competitions',
   },
   {
@@ -449,10 +529,10 @@ export const achievementsList: AchievementItem[] = [
     dateOrContext: '20–22 Feb 2025 · Competitive Sprint',
     category: 'Hackathon',
     highlight: 'Participant ID Card · 48h Sprint',
-    description: 'Competed in the 20–22 February 2025 Hackathon sprint building rapid software prototypes under tight time constraints.',
+    description:
+      'Competed in the 20–22 February 2025 Hackathon sprint building rapid software prototypes under tight time constraints.',
     badgeLabel: 'Hackathon Sprint',
     certificateRef: '/c7.jpeg',
-    color: '#C5A059',
     group: 'Hackathons & Innovation',
   },
   {
@@ -462,10 +542,10 @@ export const achievementsList: AchievementItem[] = [
     dateOrContext: 'AISpire UP Hackathon',
     category: 'Hackathon',
     highlight: 'Yellow Ribbon Medal · Microsoft & Deloitte',
-    description: 'Participated in Hackofiesta 6.0 (AISpire UP Hackathon) supported by Microsoft & Deloitte, awarded Yellow Ribbon Medal.',
+    description:
+      'Participated in Hackofiesta 6.0 (AISpire UP Hackathon) supported by Microsoft & Deloitte, awarded Yellow Ribbon Medal.',
     badgeLabel: 'Yellow Ribbon Medal',
     certificateRef: '/c8.jpeg',
-    color: '#F5E4B5',
     group: 'Hackathons & Innovation',
   },
   {
@@ -476,10 +556,9 @@ export const achievementsList: AchievementItem[] = [
     category: 'Hackathon',
     highlight: 'MSME GNIOT Business Incubation Centre',
     description:
-      'Official Certificate of Appreciation for participation in MSME Idea Hackathon 6.0, organised by the Ministry of MSME, Government of India, on 25th & 26th August 2026 at the MSME GNIOT Business Incubation Centre, Greater Noida — certified as a Participant representing Allenhouse Business School.',
+      'Official Certificate of Appreciation for participation in MSME Idea Hackathon 6.0, organised by the Ministry of MSME, Government of India, on 25th & 26th August 2026 at the MSME GNIOT Business Incubation Centre, Greater Noida — representing Allenhouse Business School.',
     badgeLabel: 'MSME Participant',
     certificateRef: '/c9.jpeg',
-    color: '#F5E4B5',
     group: 'Hackathons & Innovation',
   },
   {
@@ -490,10 +569,9 @@ export const achievementsList: AchievementItem[] = [
     category: 'Hackathon',
     highlight: 'Allenhouse Startup Foundation · IIC',
     description:
-      'Certificate of Participation for enthusiastically participating in BizHack 2026, held on 26 September 2026 at Allenhouse Campus, Rooma, Kanpur, presented with the Allenhouse Startup Foundation, Allen Cooper and the Institution\'s Innovation Council.',
+      'Certificate of Participation for participating in BizHack 2026, held on 26 September 2026 at Allenhouse Campus, Rooma, Kanpur, presented with the Allenhouse Startup Foundation, Allen Cooper and the Institution\'s Innovation Council.',
     badgeLabel: 'BizHack Participant',
     certificateRef: '/c10.jpeg',
-    color: '#EAD7A1',
     group: 'Hackathons & Innovation',
   },
   {
@@ -502,12 +580,11 @@ export const achievementsList: AchievementItem[] = [
     result: 'Winner · First Position',
     dateOrContext: '10 Oct 2026 · Allenhouse Institute of Technology',
     category: 'Award',
-    highlight: 'Adjudged Winner · AI-Automated Portfolio',
+    highlight: 'Adjudged Winner · AI-Automated Web Architecture',
     description:
-      'Certified winner of Web Kriti 2026, the Website Development Competition at Allenhouse Institute of Technology, Kanpur, held on 10th October 2026 — adjudged Winner by the judging panel for an automated, AI-powered portfolio build (BCA 3rd Year entry).',
+      'Certified winner of Web Kriti 2026, the Website Development Competition at Allenhouse Institute of Technology, Kanpur, held on 10th October 2026 — adjudged First Position by the judging panel for an automated, AI-powered web build (BCA 3rd Year entry).',
     badgeLabel: 'Winner',
     certificateRef: '/c11.jpeg',
-    color: '#D4AF37',
     group: 'Technical Competitions',
   },
   {
@@ -521,7 +598,6 @@ export const achievementsList: AchievementItem[] = [
       'Certificate of Attendance certifying in-person attendance at Hacktoberfest Hack Day Kanpur hosted with AI Club on October 30, 2026, part of the Hacktoberfest 26 open-source programme powered by Major League Hacking × DEV with DigitalOcean as presenting partner.',
     badgeLabel: 'Open Source',
     certificateRef: '/c12.jpg',
-    color: '#F5E4B5',
     group: 'Open Source Contributions',
   },
   {
@@ -530,12 +606,11 @@ export const achievementsList: AchievementItem[] = [
     result: 'Certificate of Attendance',
     dateOrContext: '31 Oct 2026 · Kanpur',
     category: 'Open Source',
-    highlight: 'Institution\'s Innovation Council Host',
+    highlight: "Institution's Innovation Council Host",
     description:
       'Certificate of Attendance certifying in-person attendance at Hacktoberfest Hack Day Kanpur hosted with Allenhouse Institute of Technology on October 31, 2026, as part of the Hacktoberfest 26 open-source programme.',
     badgeLabel: 'Open Source',
     certificateRef: '/c13.jpg',
-    color: '#EAD7A1',
     group: 'Open Source Contributions',
   },
   {
@@ -549,7 +624,6 @@ export const achievementsList: AchievementItem[] = [
       'Certificate of Attendance certifying in-person attendance at Hacktoberfest Hack Day Kanpur hosted with GOS Community on November 1, 2026, closing the Hacktoberfest 26 open-source celebration alongside the developer community.',
     badgeLabel: 'Open Source',
     certificateRef: '/c14.jpg',
-    color: '#C5A059',
     group: 'Open Source Contributions',
   },
 ];

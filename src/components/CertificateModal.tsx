@@ -1,5 +1,5 @@
-import React from 'react';
-import { X, Award, ExternalLink } from 'lucide-react';
+import { useEffect } from 'react';
+import { Award, ExternalLink, X } from 'lucide-react';
 
 interface CertificateModalProps {
   certificate: {
@@ -12,57 +12,68 @@ interface CertificateModalProps {
 }
 
 export default function CertificateModal({ certificate, onClose }: CertificateModalProps) {
+  useEffect(() => {
+    if (!certificate) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [certificate, onClose]);
+
   if (!certificate) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/90 backdrop-blur-xl animate-fadeIn">
-      <div className="relative w-full max-w-2xl glass-panel rounded-3xl border border-amber-500/30 overflow-hidden shadow-[0_25px_80px_rgba(0,0,0,0.85)] max-h-[92vh] flex flex-col text-left">
-        {/* Close Button */}
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 bg-black/92 backdrop-blur-xl"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-2xl rounded bg-[#0B0B0F] border border-[#27272E] overflow-hidden shadow-2xl max-h-[92vh] flex flex-col text-left"
+      >
         <button
-          onClick={() => {
-            onClose();
-          }}
-          className="absolute top-4 right-4 z-10 p-2 rounded-full bg-black/70 border border-white/20 text-gray-300 hover:text-white transition-colors"
+          onClick={onClose}
+          className="absolute top-4 right-4 z-10 p-2 rounded bg-[#070709]/85 border border-[#27272E] text-zinc-300 hover:text-white transition-colors"
+          aria-label="Close credential view"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        {/* Certificate Full Image Display */}
-        <div className="relative w-full max-h-[58vh] bg-black/80 flex items-center justify-center p-4 overflow-hidden border-b border-white/10">
+        <div className="relative w-full max-h-[56vh] bg-black flex items-center justify-center p-4 overflow-hidden border-b border-[#1E1E24]">
           <img
             src={certificate.image}
             alt={certificate.title}
-            className="max-h-full max-w-full object-contain rounded-lg shadow-2xl filter brightness-[1.02]"
+            className="max-h-full max-w-full object-contain rounded"
           />
         </div>
 
-        {/* Certificate Information */}
         <div className="p-6 overflow-y-auto">
-          <div className="flex items-center gap-2 text-[#D4AF37] mb-1">
+          <div className="flex items-center gap-2 text-[#DC2626] mb-1.5">
             <Award className="w-4 h-4" />
-            <span className="font-mono text-xs uppercase tracking-wider font-semibold">
+            <span className="font-mono text-[10px] uppercase tracking-widest font-semibold">
               Verified Credential
             </span>
           </div>
-          <h3 className="font-serif text-xl sm:text-2xl font-bold text-white mb-1">
+          <h3 className="font-display text-xl sm:text-2xl font-bold text-white mb-1">
             {certificate.title}
           </h3>
-          <p className="font-mono text-sm font-semibold text-[#F5E4B5] mb-3">
+          <p className="font-mono text-xs font-semibold text-zinc-200 mb-3">
             {certificate.result}
           </p>
-          <p className="text-xs sm:text-sm text-gray-300 font-light leading-relaxed mb-6">
+          <p className="text-xs sm:text-sm text-[#8B8D98] leading-relaxed mb-6">
             {certificate.description}
           </p>
 
-          <div className="flex items-center justify-end">
+          <div className="flex justify-end">
             <a
               href={certificate.image}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-5 py-2.5 rounded-full bg-gradient-to-r from-[#D4AF37] to-[#F5E4B5] text-black font-semibold text-xs tracking-wider flex items-center gap-2 hover:scale-105 transition-all shadow-[0_0_15px_rgba(212,175,55,0.3)]"
+              className="btn-chrome px-5 py-2.5 text-xs font-semibold inline-flex items-center gap-2"
             >
-              <span>Open Full Resolution Image</span>
-              <ExternalLink className="w-4 h-4" />
+              <span>Open Full Resolution</span>
+              <ExternalLink className="w-3.5 h-3.5" />
             </a>
           </div>
         </div>

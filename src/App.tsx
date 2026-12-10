@@ -1,22 +1,26 @@
-import React, { useState, useMemo } from 'react';
-import GrandKingdomScene from './components/canvas/GrandKingdomScene';
-import Navbar from './components/Navbar';
-import Hero from './components/Hero';
-import AboutSection from './components/AboutSection';
-import SkillsSection from './components/SkillsSection';
-import ProjectsSection from './components/ProjectsSection';
-import AchievementsSection from './components/AchievementsSection';
-import ExperienceEducationSection from './components/ExperienceEducationSection';
-import ContactSection from './components/ContactSection';
-import IntroLoader from './components/IntroLoader';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Lenis from 'lenis';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import CosmicChromeEnvironment from './components/canvas/CosmicChromeEnvironment';
+import Navbar, { NavSection } from './components/Navbar';
+import HeroSection from './components/HeroSection';
+import PracticeSection from './components/PracticeSection';
+import WorksSection from './components/WorksSection';
+import ProcessSection from './components/ProcessSection';
+import CapabilitiesSection from './components/CapabilitiesSection';
+import HonorsSection from './components/HonorsSection';
+import TrackSection from './components/TrackSection';
+import ConnectSection from './components/ConnectSection';
 import ProjectModal from './components/ProjectModal';
 import CertificateModal from './components/CertificateModal';
-import FocalStageViewport, { StageConfig } from './components/FocalStageViewport';
-import { ProjectItem } from './data/portfolioData';
+import { ProjectItem } from './data/studioData';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
-  const [loading, setLoading] = useState(true);
-  const [currentStage, setCurrentStage] = useState(0);
+  const [activeId, setActiveId] = useState('hero');
+  const [scrollProgress, setScrollProgress] = useState(0);
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(null);
   const [selectedCertificate, setSelectedCertificate] = useState<{
     title: string;
@@ -25,91 +29,106 @@ export default function App() {
     description: string;
   } | null>(null);
 
-  // 7 Viewport Stages anchored at the single focal point
-  const stages: StageConfig[] = useMemo(
+  const lenisRef = useRef<Lenis | null>(null);
+
+  const sections: NavSection[] = useMemo(
     () => [
-      {
-        id: 'hero',
-        code: '00',
-        label: 'INTRO',
-        component: (
-          <Hero
-            onExplore={() => setCurrentStage(1)}
-            onViewProjects={() => setCurrentStage(3)}
-          />
-        ),
-      },
-      {
-        id: 'about',
-        code: '01',
-        label: 'ABOUT',
-        component: <AboutSection />,
-      },
-      {
-        id: 'skills',
-        code: '02',
-        label: 'SKILLS',
-        component: <SkillsSection />,
-      },
-      {
-        id: 'projects',
-        code: '03',
-        label: 'PROJECTS',
-        component: <ProjectsSection onSelectProject={(p) => setSelectedProject(p)} />,
-      },
-      {
-        id: 'achievements',
-        code: '04',
-        label: 'HONORS',
-        component: (
-          <AchievementsSection onSelectCertificate={(c) => setSelectedCertificate(c)} />
-        ),
-      },
-      {
-        id: 'experience',
-        code: '05',
-        label: 'EXPERIENCE',
-        component: <ExperienceEducationSection />,
-      },
-      {
-        id: 'contact',
-        code: '06',
-        label: 'CONTACT',
-        component: <ContactSection />,
-      },
+      { id: 'hero', label: 'Overview' },
+      { id: 'practice', label: 'Practice' },
+      { id: 'works', label: 'Works' },
+      { id: 'process', label: 'Process' },
+      { id: 'capabilities', label: 'Stack' },
+      { id: 'honors', label: 'Honors' },
+      { id: 'track', label: 'Track' },
     ],
     []
   );
 
-  // Compute normalized camera travel progress (0 to 1) based on current stage
-  const scrollProgress = stages.length > 1 ? currentStage / (stages.length - 1) : 0;
+  // Smooth momentum scroll synced with GSAP ScrollTrigger & 3D spiral environment
+  useEffect(() => {
+    const lenis = new Lenis({
+      duration: 1.05,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+    });
+    lenisRef.current = lenis;
+
+    lenis.on('scroll', ScrollTrigger.update);
+
+    let rafId = 0;
+    const raf = (time: number) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+
+    const onScroll = () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      const prog = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
+      setScrollProgress(prog);
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      lenis.destroy();
+    };
+  }, []);
+
+  // Active nav indicator
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveId(entry.target.id);
+          }
+        });
+      },
+      { rootMargin: '-38% 0px -48% 0px' }
+    );
+
+    sections.forEach((sec) => {
+      const el = document.getElementById(sec.id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, [sections]);
+
+  const scrollToSection = useCallback((id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(el, { offset: -64 });
+    } else {
+      el.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, []);
 
   return (
-    <div className="relative w-screen h-screen bg-[#07080B] text-[#F5F5F7] font-sans selection:bg-[#D4AF37] selection:text-black overflow-hidden select-none">
-      {/* Introductory loader */}
-      {loading && <IntroLoader onComplete={() => setLoading(false)} />}
+    <div className="relative min-h-screen bg-[#070709] text-[#F4F4F5] font-sans selection:bg-[#DC2626] selection:text-white">
+      {/* Persistent 3D Zero-Gravity Liquid-Chrome & Spiral Environment */}
+      <CosmicChromeEnvironment scrollProgress={scrollProgress} />
 
-      {/* 3D background scene */}
-      <GrandKingdomScene scrollProgress={scrollProgress} />
+      <Navbar sections={sections} activeId={activeId} onNavigate={scrollToSection} />
 
-      {/* Navigation */}
-      <Navbar
-        currentStage={currentStage}
-        onNavigateStage={(idx) => setCurrentStage(idx)}
-      />
+      <main className="relative z-10">
+        <HeroSection
+          onExploreWorks={() => scrollToSection('works')}
+          onConnect={() => scrollToSection('connect')}
+        />
+        <PracticeSection onJumpToStack={() => scrollToSection('capabilities')} />
+        <WorksSection onSelectProject={(p) => setSelectedProject(p)} />
+        <ProcessSection />
+        <CapabilitiesSection />
+        <HonorsSection onSelectCertificate={(c) => setSelectedCertificate(c)} />
+        <TrackSection />
+        <ConnectSection onNavigate={scrollToSection} />
+      </main>
 
-      {/* Stage viewport with dust particle transition */}
-      <FocalStageViewport
-        stages={stages}
-        currentStage={currentStage}
-        onStageChange={(newIdx) => setCurrentStage(newIdx)}
-      />
-
-      {/* Modals */}
-      <ProjectModal
-        project={selectedProject}
-        onClose={() => setSelectedProject(null)}
-      />
+      <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
       <CertificateModal
         certificate={selectedCertificate}
         onClose={() => setSelectedCertificate(null)}
