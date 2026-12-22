@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" fill="none">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="44%" r="72%">
+      <stop offset="0%" stop-color="#22190C"/>
+      <stop offset="58%" stop-color="#0D0A06"/>
+      <stop offset="100%" stop-color="#070604"/>
+    </radialGradient>
+    <radialGradient id="orb" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF8DB" stop-opacity="0.62"/>
+      <stop offset="40%" stop-color="#F5B942" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#F5B942" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF8DB"/>
+      <stop offset="48%" stop-color="#F5B942"/>
+      <stop offset="100%" stop-color="#B47615"/>
+    </linearGradient>
+    <linearGradient id="pageL" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1E180F"/>
+      <stop offset="100%" stop-color="#110E09"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="400" cy="180" r="180" fill="url(#orb)"/>
+
+  <!-- Orbiting Rings -->
+  <ellipse cx="400" cy="180" rx="145" ry="44" transform="rotate(-14 400 180)" stroke="#F5B942" stroke-opacity="0.26" stroke-width="1.2"/>
+  <ellipse cx="400" cy="180" rx="115" ry="34" transform="rotate(16 400 180)" stroke="#FDE68A" stroke-opacity="0.22" stroke-width="1"/>
+
+  <!-- Gemini-Style 4-Point Spark -->
+  <path d="M400 112 C404 152, 424 172, 464 176 C424 180, 404 200, 400 240 C396 200, 376 180, 336 176 C376 172, 396 152, 400 112 Z" fill="url(#gold)"/>
+  <circle cx="400" cy="176" r="8" fill="#FFFDF2"/>
+
+  <!-- Open Frosted Geometric Book Pages -->
+  <path d="M400 278 L216 244 L190 364 L400 398 Z" fill="url(#pageL)" stroke="#F5B942" stroke-opacity="0.34" stroke-width="1.4"/>
+  <path d="M400 278 L584 244 L610 364 L400 398 Z" fill="url(#pageL)" stroke="#F5B942" stroke-opacity="0.34" stroke-width="1.4"/>
+  <line x1="400" y1="278" x2="400" y2="398" stroke="#FDE68A" stroke-opacity="0.5" stroke-width="1.6"/>
+
+  <!-- Subtle Page Lines -->
+  <g stroke="#FDE68A" stroke-opacity="0.24" stroke-width="3" stroke-linecap="round">
+    <path d="M242 278 L368 300"/>
+    <path d="M236 304 L352 324"/>
+    <path d="M230 330 L368 354"/>
+    <path d="M432 300 L558 278"/>
+    <path d="M448 324 L564 304"/>
+    <path d="M432 354 L570 330"/>
+  </g>
+
+  <!-- Floating Knowledge Nodes -->
+  <circle cx="290" cy="148" r="3.5" fill="#FDE68A" fill-opacity="0.8"/>
+  <circle cx="514" cy="138" r="4" fill="#F5B942" fill-opacity="0.85"/>
+  <circle cx="496" cy="222" r="2.8" fill="#FEF3C7" fill-opacity="0.7"/>
+  <circle cx="310" cy="218" r="2.8" fill="#F5B942" fill-opacity="0.65"/>
+
+  <!-- Bottom Wordmark -->
+  <text x="400" y="458" text-anchor="middle" fill="#FEF3C7" font-family="Plus Jakarta Sans, sans-serif" font-size="20" font-weight="600" letter-spacing="6">STUDY BUDDY</text>
+</svg>

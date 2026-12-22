@@ -1,20 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  Infinity as InfinityIcon,
-  LayoutGrid,
-  Maximize2,
-  ShieldCheck,
-} from 'lucide-react';
-import {
-  achievementGroups,
-  achievementsList,
-  type AchievementGroup,
-  type AchievementItem,
-} from '../data/studioData';
+import { useState } from 'react';
+import { ArrowUpRight, Fingerprint, Pause, Play } from 'lucide-react';
+import { achievementsList } from '../data/studioData';
 import RevealHeading from './RevealHeading';
+import { handleSpotlightLeave, handleSpotlightMove } from '../hooks/useSpotlight';
 
 interface HonorsSectionProps {
   onSelectCertificate: (cert: {
@@ -26,372 +14,304 @@ interface HonorsSectionProps {
 }
 
 export default function HonorsSection({ onSelectCertificate }: HonorsSectionProps) {
-  const [galleryMode, setGalleryMode] = useState<'infinite' | 'grid'>('infinite');
-  const [ringAngle, setRingAngle] = useState(0);
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const [activeGroup, setActiveGroup] = useState<AchievementGroup | 'All'>('All');
+  const featuredHonors = [
+    achievementsList.find((a) => a.id === 'web-kriti-2026-winner') || achievementsList[0],
+    achievementsList.find((a) => a.id === 'exuberance-26') || achievementsList[0],
+    achievementsList.find((a) => a.id === 'ichis-2026-win') || achievementsList[1],
+    achievementsList.find((a) => a.id === 'hackathon-2-0') || achievementsList[3],
+  ];
 
-  const angleRef = useRef(0);
-  const rafRef = useRef<number | null>(null);
+  const [featuredIdx, setFeaturedIdx] = useState(0);
+  const [galleryPaused, setGalleryPaused] = useState(false);
+  const [controls, setControls] = useState([true, false, true]);
 
-  const count = achievementsList.length;
-  const stepDeg = 360 / count;
-  const radius = Math.round(72 / Math.tan(Math.PI / count) + 28);
+  const activeHonor = featuredHonors[featuredIdx];
+  const rowA = achievementsList.slice(0, 7);
+  const rowB = achievementsList.slice(7);
 
-  useEffect(() => {
-    if (hoveredIdx !== null) return;
-    const tick = () => {
-      angleRef.current = (angleRef.current - 0.22 + 360) % 360;
-      setRingAngle(angleRef.current);
-      rafRef.current = requestAnimationFrame(tick);
-    };
-    rafRef.current = requestAnimationFrame(tick);
-    return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    };
-  }, [hoveredIdx]);
-
-  const frontIndex = Math.round((((-ringAngle % 360) + 360) % 360) / stepDeg) % count;
-  const activeIndex = hoveredIdx ?? frontIndex;
-  const spotlight = achievementsList[activeIndex] || achievementsList[0];
-
-  const stepRing = useCallback(
-    (dir: number) => {
-      angleRef.current = (angleRef.current - stepDeg * dir + 360) % 360;
-      setRingAngle(angleRef.current);
-      setHoveredIdx(null);
-    },
-    [stepDeg]
-  );
-
-  const openCertificate = (item: AchievementItem) => {
-    onSelectCertificate({
-      title: item.title,
-      image: item.certificateRef,
-      result: item.result,
-      description: item.description,
-    });
+  const toggleControl = (i: number) => {
+    setControls((prev) => prev.map((v, idx) => (idx === i ? !v : v)));
   };
-
-  const laneOne = achievementsList.slice(0, 7);
-  const laneTwo = achievementsList.slice(7, 14);
-  const filteredItems =
-    activeGroup === 'All'
-      ? achievementsList
-      : achievementsList.filter((a) => a.group === activeGroup);
 
   return (
     <section
       id="honors"
-      className="relative bg-[#0D0D11]/85 grid-pattern border-y border-[#1E1E24] py-24 sm:py-28 px-4 sm:px-8 overflow-hidden"
+      data-theme="dark"
+      className="relative bg-[#111119] text-[#F5F5F7] py-28 sm:py-32 overflow-hidden"
     >
-      <div className="max-w-7xl mx-auto">
-        {/* Header + Mode Switcher */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
-          <div>
-            <div className="eyebrow mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
-              <span>Infinite Zero-Gravity Gallery</span>
-            </div>
-            <RevealHeading
-              primary="Verified honors,"
-              secondary="in weightless orbit."
-              className="font-display font-bold text-[clamp(1.85rem,4vw,3rem)] leading-[1.08] tracking-[-0.03em]"
-            />
+      <div className="max-w-7xl mx-auto px-4 sm:px-8">
+        {/* Heading */}
+        <div className="max-w-2xl mb-14">
+          <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#8E9BFF] mb-4">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#8E9BFF]" />
+            <span>Engineering Standards &amp; Honors</span>
           </div>
-
-          <div className="inline-flex rounded border border-[#1E1E24] bg-[#070709] p-1 self-start">
-            <button
-              onClick={() => setGalleryMode('infinite')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded text-xs font-medium transition-colors ${
-                galleryMode === 'infinite'
-                  ? 'bg-[#DC2626] text-white'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <InfinityIcon className="w-3.5 h-3.5" />
-              <span>Infinite Gallery</span>
-            </button>
-            <button
-              onClick={() => setGalleryMode('grid')}
-              className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded text-xs font-medium transition-colors ${
-                galleryMode === 'grid'
-                  ? 'bg-[#DC2626] text-white'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Filter Grid</span>
-            </button>
-          </div>
+          <RevealHeading
+            primary="Built for trust."
+            secondary="Proven in competition."
+            italic
+            className="font-display font-medium text-[clamp(2.2rem,4.5vw,3.5rem)] leading-[1.06] tracking-[-0.03em]"
+          />
         </div>
 
-        {/* 1. 3D Orbital Cylinder + Focused Plate */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-14">
+        {/* Mercury-Style 3 Tactile Backlit Sculpture Cards */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-24">
+          {/* Card 1: Glowing Coverage Bar */}
           <div
-            className="lg:col-span-7 relative h-[330px] sm:h-[370px] flex items-center justify-center overflow-hidden arch-card p-3"
-            style={{ perspective: 1200 }}
+            onMouseMove={handleSpotlightMove}
+            onMouseLeave={handleSpotlightLeave}
+            className="spotlight-card rounded-2xl border border-white/[0.08] bg-[#161621] p-7 flex flex-col justify-between min-h-[300px] overflow-hidden"
           >
-            <div
-              className="relative w-[134px] h-[174px] sm:w-[154px] sm:h-[200px]"
-              style={{
-                transformStyle: 'preserve-3d',
-                transform: `translateZ(-${radius}px) rotateY(${ringAngle}deg)`,
-                transition:
-                  hoveredIdx !== null ? 'transform 0.55s cubic-bezier(0.16, 1, 0.3, 1)' : 'none',
-              }}
-            >
-              {achievementsList.map((item, idx) => {
-                const theta = idx * stepDeg;
-                const isFocused = idx === activeIndex;
-                return (
-                  <div
-                    key={item.id}
-                    onMouseEnter={() => setHoveredIdx(idx)}
-                    onMouseLeave={() => setHoveredIdx(null)}
-                    onClick={() => openCertificate(item)}
-                    className="absolute inset-0 cursor-pointer"
-                    style={{
-                      transformStyle: 'preserve-3d',
-                      transform: `rotateY(${theta}deg) translateZ(${radius}px)`,
-                      backfaceVisibility: 'visible',
-                      zIndex: isFocused ? 50 : 10,
-                    }}
-                  >
-                    <div
-                      className={`w-full h-full rounded overflow-hidden p-2 flex flex-col justify-between transition-all duration-300 ${
-                        isFocused
-                          ? 'border border-[#DC2626] bg-[#0B0B0F] shadow-[0_0_32px_rgba(220,38,38,0.45)] scale-110'
-                          : 'border border-[#27272E] bg-[#070709]/92 opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between text-[8px] font-mono pb-1 border-b border-[#1E1E24]">
-                        <span className="text-zinc-100 font-semibold truncate">{item.badgeLabel}</span>
-                        <span className="text-[#DC2626]">VERIFIED</span>
-                      </div>
-                      <div className="relative flex-1 my-1 rounded overflow-hidden bg-black flex items-center justify-center">
-                        <img
-                          src={item.certificateRef}
-                          alt={item.title}
-                          loading="lazy"
-                          className="max-h-full max-w-full object-contain"
-                        />
-                      </div>
-                      <div className="text-[8px] font-mono text-zinc-400 truncate pt-1 border-t border-[#1E1E24]">
-                        {item.title}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between pointer-events-none">
-              <button
-                onClick={() => stepRing(-1)}
-                className="pointer-events-auto p-2 rounded border border-[#27272E] bg-[#070709]/90 text-zinc-200 hover:border-[#DC2626] transition-colors"
-                aria-label="Previous credential"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <div className="px-3 py-1 rounded border border-[#1E1E24] bg-[#070709]/90 font-mono text-[10px] text-zinc-200 tabular-nums">
-                {String(activeIndex + 1).padStart(2, '0')} / {count}
+            <div className="flex flex-col justify-center gap-3 my-auto py-4">
+              <div className="w-32 h-9 rounded-full bg-white/[0.06] border border-white/[0.08] flex items-center px-3.5 text-[11px] font-mono text-[#7E7E90]">
+                Cloud Only
               </div>
-              <button
-                onClick={() => stepRing(1)}
-                className="pointer-events-auto p-2 rounded border border-[#27272E] bg-[#070709]/90 text-zinc-200 hover:border-[#DC2626] transition-colors"
-                aria-label="Next credential"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
+              <div className="relative w-full h-11 rounded-full bg-gradient-to-r from-[#5265FF] via-[#8E9BFF] to-[#D6DCFF] shadow-[0_0_40px_rgba(82,101,255,0.45)] flex items-center justify-between px-4 text-[#111119] text-[12px] font-semibold">
+                <span>Local + Cloud Hybrid</span>
+                <span className="font-mono text-[11px]">100%</span>
+              </div>
+            </div>
+            <div>
+              <h3 className="font-display text-[18px] font-medium text-white">
+                Private-first inference
+              </h3>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#9C9CA8]">
+                On-device Ollama fallback keeps proprietary codebases and workflows off external servers.
+              </p>
             </div>
           </div>
 
-          {/* Focused Credential Plate */}
-          <div className="lg:col-span-5 arch-card p-6 sm:p-8 flex flex-col justify-between min-h-[330px] sm:min-h-[370px] text-left">
-            <div>
-              <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <span className="font-mono text-[10px] text-[#DC2626] uppercase tracking-wider bg-[#DC2626]/10 px-2.5 py-1 rounded border border-[#DC2626]/30">
-                  {spotlight.dateOrContext}
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-zinc-400 uppercase">
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#DC2626]" />
-                  <span>Verified</span>
-                </span>
+          {/* Card 2: Concentric Ripple-Lit Glyph */}
+          <div
+            onMouseMove={handleSpotlightMove}
+            onMouseLeave={handleSpotlightLeave}
+            className="spotlight-card rounded-2xl border border-white/[0.08] bg-[#161621] p-7 flex flex-col justify-between min-h-[300px] overflow-hidden"
+          >
+            <div className="relative flex items-center justify-center h-[132px] my-auto">
+              <div className="absolute w-32 h-32 rounded-full border border-[#8E9BFF]/15" />
+              <div className="absolute w-24 h-24 rounded-full border border-[#8E9BFF]/25" />
+              <div className="w-16 h-16 rounded-full bg-[#5265FF]/20 border border-[#8E9BFF]/40 shadow-[0_0_45px_rgba(82,101,255,0.45)] flex items-center justify-center">
+                <Fingerprint className="w-7 h-7 text-[#E0E4FF]" />
               </div>
-
-              <span className="block font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500 mb-1.5">
-                {spotlight.group}
-              </span>
-
-              <h3 className="font-display text-xl sm:text-2xl font-bold text-white leading-snug mb-2">
-                {spotlight.title}
+            </div>
+            <div>
+              <h3 className="font-display text-[18px] font-medium text-white">
+                Verified credentials
               </h3>
-
-              <p className="font-mono text-xs font-semibold text-zinc-200 mb-3">
-                {spotlight.result}
-              </p>
-
-              <p className="text-xs sm:text-sm text-[#8B8D98] leading-relaxed">
-                {spotlight.description}
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#9C9CA8]">
+                Every trophy, research paper, and hackathon medal is backed by an auditable certificate artifact.
               </p>
             </div>
+          </div>
 
-            <button
-              onClick={() => openCertificate(spotlight)}
-              className="mt-6 self-start btn-chrome px-5 py-2.5 text-xs font-semibold inline-flex items-center gap-2"
-            >
-              <span>Inspect Credential</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </button>
+          {/* Card 3: 3 Interactive Glowing Toggle Pills */}
+          <div
+            onMouseMove={handleSpotlightMove}
+            onMouseLeave={handleSpotlightLeave}
+            className="spotlight-card rounded-2xl border border-white/[0.08] bg-[#161621] p-7 flex flex-col justify-between min-h-[300px] overflow-hidden"
+          >
+            <div className="flex flex-col gap-2.5 my-auto py-3">
+              {['Sandbox Execution', 'AST Diagnostics', 'Telemetry Stream'].map((label, i) => {
+                const on = controls[i];
+                return (
+                  <button
+                    key={label}
+                    onClick={() => toggleControl(i)}
+                    className={`w-full px-4 py-2.5 rounded-full border flex items-center justify-between text-[12.5px] font-medium transition-all duration-300 ${
+                      on
+                        ? 'bg-[#5265FF]/18 border-[#8E9BFF]/45 text-white shadow-[0_0_24px_rgba(82,101,255,0.22)]'
+                        : 'bg-white/[0.03] border-white/[0.08] text-[#8E8E9E]'
+                    }`}
+                  >
+                    <span>{label}</span>
+                    <span
+                      className={`w-2 h-2 rounded-full transition-colors ${
+                        on ? 'bg-[#8E9BFF] shadow-[0_0_8px_#8E9BFF]' : 'bg-white/20'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+            <div>
+              <h3 className="font-display text-[18px] font-medium text-white">
+                Controls at your fingertips
+              </h3>
+              <p className="mt-1.5 text-[13.5px] leading-relaxed text-[#9C9CA8]">
+                Explicit human-in-the-loop toggles for every autonomous agent capability.
+              </p>
+            </div>
           </div>
         </div>
 
-        {/* 2. INFINITE ZERO-GRAVITY GALLERY OR FILTERED ARCHIVE */}
-        {galleryMode === 'infinite' ? (
-          <div className="space-y-6 py-2">
-            {/* Lane 1: Drifting Left with Asynchronous Zero-G Float */}
-            <div className="marquee-mask marquee-pause overflow-hidden py-4">
-              <div className="animate-gallery-left flex items-center gap-5">
-                {[...laneOne, ...laneOne].map((item, i) => (
-                  <button
-                    key={`l1-${item.id}-${i}`}
-                    onClick={() => openCertificate(item)}
-                    className={`group shrink-0 w-[260px] sm:w-[290px] arch-card overflow-hidden text-left transition-transform duration-300 hover:scale-[1.04] hover:border-[#DC2626]/70 ${
-                      i % 2 === 0 ? 'zero-g-a' : 'zero-g-b'
-                    }`}
-                  >
-                    <div className="relative aspect-[4/3] bg-black flex items-center justify-center p-2 border-b border-[#1E1E24]">
-                      <img
-                        src={item.certificateRef}
-                        alt={item.title}
-                        loading="lazy"
-                        className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#070709]/90 border border-[#27272E] font-mono text-[9px] text-zinc-200">
-                        {item.badgeLabel}
-                      </span>
-                      <span className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <Maximize2 className="w-4 h-4 text-white" />
-                      </span>
-                    </div>
-                    <div className="p-3.5">
-                      <p className="font-display text-xs font-bold text-white leading-snug line-clamp-1">
-                        {item.title}
-                      </p>
-                      <p className="font-mono text-[10px] text-[#EF4444] truncate mt-1">
-                        {item.result}
-                      </p>
-                    </div>
-                  </button>
-                ))}
+        {/* Mercury-Style Featured Honor Carousel with Segmented Progress Tabs */}
+        <div className="mb-20">
+          <div className="rounded-2xl border border-white/[0.1] bg-[#161621] overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+            <div className="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-between gap-8">
+              <div>
+                <span className="inline-block px-3 py-1 rounded-full bg-white/[0.06] border border-white/[0.1] text-[11px] font-mono uppercase tracking-[0.12em] text-[#B8C0FF] mb-6">
+                  {activeHonor.badgeLabel}
+                </span>
+                <h3 className="font-display text-[clamp(1.6rem,3vw,2.25rem)] font-medium tracking-[-0.025em] text-white leading-tight">
+                  {activeHonor.title}
+                </h3>
+                <p className="mt-4 text-[15px] leading-[1.62] text-[#A4A4B4]">
+                  {activeHonor.description}
+                </p>
               </div>
-            </div>
-
-            {/* Lane 2: Counter-Drifting Right with Zero-G Float */}
-            <div className="marquee-mask marquee-pause overflow-hidden py-4">
-              <div className="animate-gallery-right flex items-center gap-5">
-                {[...laneTwo, ...laneTwo].map((item, i) => (
-                  <button
-                    key={`l2-${item.id}-${i}`}
-                    onClick={() => openCertificate(item)}
-                    className={`group shrink-0 w-[260px] sm:w-[290px] arch-card overflow-hidden text-left transition-transform duration-300 hover:scale-[1.04] hover:border-[#DC2626]/70 ${
-                      i % 2 === 0 ? 'zero-g-b' : 'zero-g-a'
-                    }`}
-                  >
-                    <div className="relative aspect-[4/3] bg-black flex items-center justify-center p-2 border-b border-[#1E1E24]">
-                      <img
-                        src={item.certificateRef}
-                        alt={item.title}
-                        loading="lazy"
-                        className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
-                      />
-                      <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#070709]/90 border border-[#27272E] font-mono text-[9px] text-zinc-200">
-                        {item.badgeLabel}
-                      </span>
-                      <span className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <Maximize2 className="w-4 h-4 text-white" />
-                      </span>
-                    </div>
-                    <div className="p-3.5">
-                      <p className="font-display text-xs font-bold text-white leading-snug line-clamp-1">
-                        {item.title}
-                      </p>
-                      <p className="font-mono text-[10px] text-[#EF4444] truncate mt-1">
-                        {item.result}
-                      </p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-2 mb-6">
-              <button
-                onClick={() => setActiveGroup('All')}
-                className={`px-3.5 py-2 rounded font-mono text-[11px] uppercase tracking-wider transition-all ${
-                  activeGroup === 'All'
-                    ? 'bg-[#DC2626] text-white font-semibold'
-                    : 'bg-[#070709] border border-[#1E1E24] text-zinc-400 hover:text-white'
-                }`}
-              >
-                All · {count}
-              </button>
-              {achievementGroups.map((group) => {
-                const gCount = achievementsList.filter((a) => a.group === group).length;
-                const isActive = activeGroup === group;
-                return (
-                  <button
-                    key={group}
-                    onClick={() => setActiveGroup(group)}
-                    className={`px-3.5 py-2 rounded font-mono text-[11px] uppercase tracking-wider transition-all ${
-                      isActive
-                        ? 'bg-[#DC2626] text-white font-semibold'
-                        : 'bg-[#070709] border border-[#1E1E24] text-zinc-400 hover:text-white'
-                    }`}
-                  >
-                    {group} · {gCount}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {filteredItems.map((item) => (
+              <div className="flex items-center justify-between pt-5 border-t border-white/[0.08]">
+                <span className="font-mono text-[11.5px] text-[#8E8E9E]">
+                  {activeHonor.dateOrContext}
+                </span>
                 <button
-                  key={item.id}
-                  onClick={() => openCertificate(item)}
-                  className="group arch-card overflow-hidden text-left flex flex-col"
+                  onClick={() =>
+                    onSelectCertificate({
+                      title: activeHonor.title,
+                      image: activeHonor.certificateRef,
+                      result: activeHonor.result,
+                      description: activeHonor.description,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#B8C0FF] hover:text-white transition-colors"
                 >
-                  <div className="relative aspect-[4/3] w-full bg-black flex items-center justify-center p-2 border-b border-[#1E1E24]">
-                    <img
-                      src={item.certificateRef}
-                      alt={item.title}
-                      loading="lazy"
-                      className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105"
-                    />
-                    <span className="absolute top-2 left-2 px-2 py-0.5 rounded bg-[#070709]/90 border border-[#27272E] font-mono text-[9px] text-zinc-200">
-                      {item.badgeLabel}
-                    </span>
-                  </div>
-                  <div className="p-3.5 flex-1 flex flex-col justify-between">
-                    <p className="font-display text-xs font-bold text-white leading-snug line-clamp-2">
-                      {item.title}
-                    </p>
-                    <div className="mt-2 pt-2 border-t border-[#1E1E24]">
-                      <p className="font-mono text-[10px] text-[#EF4444] truncate">{item.result}</p>
-                      <p className="font-mono text-[9px] text-zinc-500 truncate mt-0.5">
-                        {item.dateOrContext}
-                      </p>
-                    </div>
-                  </div>
+                  <span>View certificate</span>
+                  <ArrowUpRight className="w-4 h-4" />
                 </button>
-              ))}
+              </div>
             </div>
-          </>
-        )}
+
+            <button
+              onClick={() =>
+                onSelectCertificate({
+                  title: activeHonor.title,
+                  image: activeHonor.certificateRef,
+                  result: activeHonor.result,
+                  description: activeHonor.description,
+                })
+              }
+              className="lg:col-span-6 relative min-h-[280px] lg:min-h-[340px] bg-[#0D0D14] overflow-hidden group text-left"
+            >
+              <img
+                src={activeHonor.certificateRef}
+                alt={activeHonor.title}
+                className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+              />
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background:
+                    'linear-gradient(90deg, rgba(22,22,33,0.45) 0%, transparent 40%)',
+                }}
+              />
+            </button>
+          </div>
+
+          {/* 4-Segment Progress-Bar Tabs */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
+            {featuredHonors.map((honor, idx) => (
+              <button
+                key={honor.id}
+                onClick={() => setFeaturedIdx(idx)}
+                className="text-left group focus:outline-none"
+              >
+                <div className="h-[2.5px] rounded-full bg-white/[0.1] overflow-hidden mb-2">
+                  <div
+                    className={`h-full rounded-full bg-[#8E9BFF] transition-all duration-500 ${
+                      idx === featuredIdx ? 'w-full' : 'w-0 group-hover:w-1/3'
+                    }`}
+                  />
+                </div>
+                <div
+                  className={`text-[12px] font-medium truncate transition-colors ${
+                    idx === featuredIdx ? 'text-white' : 'text-[#7E7E90] group-hover:text-[#CFCFD9]'
+                  }`}
+                >
+                  {honor.badgeLabel}
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Dual-Row Edge-Faded Infinite Certificate Gallery */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 flex items-center justify-between mb-5">
+        <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#7E7E90]">
+          Verified Archive · 14 Certificates (click any to inspect)
+        </span>
+        <button
+          onClick={() => setGalleryPaused((p) => !p)}
+          className="w-8 h-8 rounded-full glass-pill-dark flex items-center justify-center text-[#A4A4B4] hover:text-white"
+          aria-label={galleryPaused ? 'Resume archive scroll' : 'Pause archive scroll'}
+        >
+          {galleryPaused ? <Play className="w-3 h-3 ml-0.5" /> : <Pause className="w-3 h-3" />}
+        </button>
+      </div>
+
+      <div className="marquee-mask marquee-pause space-y-4 overflow-hidden">
+        <div
+          className="animate-gallery-left gap-4"
+          style={{ animationPlayState: galleryPaused ? 'paused' : undefined }}
+        >
+          {[...rowA, ...rowA].map((item, idx) => (
+            <button
+              key={`a-${item.id}-${idx}`}
+              onClick={() =>
+                onSelectCertificate({
+                  title: item.title,
+                  image: item.certificateRef,
+                  result: item.result,
+                  description: item.description,
+                })
+              }
+              className="group relative w-[260px] h-[168px] shrink-0 rounded-xl overflow-hidden border border-white/[0.1] bg-[#161621] text-left focus:outline-none"
+            >
+              <img
+                src={item.certificateRef}
+                alt={item.title}
+                loading="lazy"
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D14]/90 via-transparent to-transparent flex items-end p-3">
+                <span className="text-[11.5px] font-medium text-white line-clamp-1">
+                  {item.title}
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        <div
+          className="animate-gallery-right gap-4"
+          style={{ animationPlayState: galleryPaused ? 'paused' : undefined }}
+        >
+          {[...rowB, ...rowB].map((item, idx) => (
+            <button
+              key={`b-${item.id}-${idx}`}
+              onClick={() =>
+                onSelectCertificate({
+                  title: item.title,
+                  image: item.certificateRef,
+                  result: item.result,
+                  description: item.description,
+                })
+              }
+              className="group relative w-[260px] h-[168px] shrink-0 rounded-xl overflow-hidden border border-white/[0.1] bg-[#161621] text-left focus:outline-none"
+            >
+              <img
+                src={item.certificateRef}
+                alt={item.title}
+                loading="lazy"
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#0D0D14]/90 via-transparent to-transparent flex items-end p-3">
+                <span className="text-[11.5px] font-medium text-white line-clamp-1">
+                  {item.title}
+                </span>
+              </div>
+            </button>
+          ))}
+        </div>
       </div>
     </section>
   );

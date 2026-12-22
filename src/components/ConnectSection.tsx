@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  ArrowRight,
   ArrowUpRight,
   Check,
   Copy,
@@ -12,7 +11,7 @@ import {
   Send,
 } from 'lucide-react';
 import { studioData } from '../data/studioData';
-import RevealHeading from './RevealHeading';
+import { handleSpotlightLeave, handleSpotlightMove } from '../hooks/useSpotlight';
 
 interface ConnectSectionProps {
   onNavigate: (id: string) => void;
@@ -40,77 +39,84 @@ export default function ConnectSection({ onNavigate }: ConnectSectionProps) {
   };
 
   return (
-    <>
-      {/* Lumos-Inspired Closing Architectural Grid CTA Band */}
-      <section className="relative bg-[#0A0A0D]/80 grid-pattern-wide py-24 px-4 sm:px-8 overflow-hidden">
-        <div
-          className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-transparent via-[#DC2626]/70 to-transparent"
-          aria-hidden="true"
-        />
-        <div className="max-w-3xl mx-auto text-center">
-          <div className="eyebrow justify-center mb-4">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
+    <footer
+      id="connect"
+      className="relative bg-[#070604] text-[#FEF9E7] border-t border-[#F5B942]/15 overflow-hidden"
+    >
+      <div
+        className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[320px] rounded-full blur-[130px] pointer-events-none opacity-22"
+        style={{ background: 'radial-gradient(circle, #F5B942 0%, transparent 70%)' }}
+        aria-hidden="true"
+      />
+
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 pt-24 pb-16">
+        <div className="max-w-3xl mx-auto text-center mb-16">
+          <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#F5B942] mb-4">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#F5B942]" />
             <span>Direct Collaboration</span>
           </div>
-          <RevealHeading
-            primary="Ready to engineer"
-            secondary="something decisive?"
-            className="font-display font-bold text-[clamp(2rem,4.6vw,3.4rem)] leading-[1.05] tracking-[-0.035em]"
-          />
-          <p className="mt-4 text-sm text-[#8B8D98] max-w-xl mx-auto">
-            Available for flagship full-stack products, autonomous AI agent pipelines, and spatial WebGL engineering.
+          <h2 className="font-display font-medium text-[clamp(2.4rem,5.2vw,4.1rem)] leading-[1.04] tracking-[-0.035em]">
+            Let’s forge something{' '}
+            <span className="font-editorial italic font-normal text-gold-shimmer">
+              unforgettable.
+            </span>
+          </h2>
+          <p className="mt-4 text-[15px] text-[#B8AA92]">
+            Open for flagship product engineering, autonomous AI agent pipelines, and kinetic 3D WebGL experiences.
           </p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
             <a
               href={`mailto:${contact.email}`}
-              className="btn-crimson px-6 py-3 text-xs sm:text-sm font-semibold inline-flex items-center gap-2"
+              className="btn-gold px-7 py-3 text-[13.5px] inline-flex items-center gap-2"
             >
-              <span>Send Direct Email</span>
-              <ArrowRight className="w-4 h-4" />
+              <span>Email me directly</span>
+              <ArrowUpRight className="w-4 h-4" />
             </a>
             <a
               href={brand.dossierUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-chrome px-6 py-3 text-xs sm:text-sm font-semibold inline-flex items-center gap-2"
+              className="glass-pill-gold rounded-full px-6 py-3 text-[13.5px] font-medium text-[#FEF9E7] inline-flex items-center gap-2"
             >
-              <span>Download Engineering Dossier</span>
-              <ArrowUpRight className="w-4 h-4" />
+              <span>Download resume</span>
+              <ArrowUpRight className="w-4 h-4 text-[#F5B942]" />
+            </a>
+            <a
+              href={brand.portfolioUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="glass-pill-gold rounded-full px-6 py-3 text-[13.5px] font-medium text-[#FEF9E7] inline-flex items-center gap-2"
+            >
+              <span>Portfolio PDF</span>
+              <ArrowUpRight className="w-4 h-4 text-[#F5B942]" />
             </a>
           </div>
         </div>
-      </section>
 
-      {/* Connect Form & Channels */}
-      <section id="connect" className="relative bg-[#070709]/78 border-t border-[#1E1E24] py-24 px-4 sm:px-8">
-        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start text-left">
-          {/* Left 5 Cols: Channels */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Channels */}
           <div className="lg:col-span-5 space-y-4">
-            <div className="eyebrow mb-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
-              <span>Connect</span>
-            </div>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              Direct channels.
-            </h2>
-
-            <div className="arch-card p-5">
-              <div className="flex items-center justify-between mb-2">
-                <span className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-wider text-[#DC2626]">
+            <div
+              onMouseMove={handleSpotlightMove}
+              onMouseLeave={handleSpotlightLeave}
+              className="spotlight-card rounded-2xl border border-[#F5B942]/18 bg-[#100D09] p-6"
+            >
+              <div className="flex items-center justify-between mb-3">
+                <span className="inline-flex items-center gap-2 text-[11.5px] font-mono uppercase tracking-wider text-[#F5B942]">
                   <Mail className="w-3.5 h-3.5" />
-                  <span>Email</span>
+                  <span>Direct Email</span>
                 </span>
                 <button
                   onClick={handleCopyEmail}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#141419] border border-[#27272E] font-mono text-[10px] text-zinc-300 hover:border-zinc-500 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5B942]/10 border border-[#F5B942]/25 text-[11px] font-medium text-[#FDE68A] hover:bg-[#F5B942]/20 transition-colors"
                 >
-                  {copied ? <Check className="w-3 h-3 text-[#DC2626]" /> : <Copy className="w-3 h-3" />}
+                  {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
                   <span>{copied ? 'Copied' : 'Copy'}</span>
                 </button>
               </div>
               <a
                 href={`mailto:${contact.email}`}
-                className="font-display text-base font-bold text-white hover:text-[#EF4444] transition-colors break-all"
+                className="font-display text-[17px] font-medium text-[#FEF9E7] hover:text-[#FDE68A] transition-colors break-all"
               >
                 {contact.email}
               </a>
@@ -120,211 +126,147 @@ export default function ConnectSection({ onNavigate }: ConnectSectionProps) {
               href={contact.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              className="arch-card p-4 flex items-center justify-between group"
+              className="spotlight-card group flex items-center justify-between rounded-2xl border border-[#F5B942]/18 bg-[#100D09] p-6 hover:border-[#FDE68A]/45 transition-colors"
             >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded border border-[#27272E] bg-[#070709] flex items-center justify-center group-hover:bg-[#DC2626] group-hover:border-[#DC2626] transition-colors">
-                  <MessageCircle className="w-4 h-4 text-zinc-200 group-hover:text-white" />
+              <div>
+                <div className="inline-flex items-center gap-2 text-[11.5px] font-mono uppercase tracking-wider text-[#F5B942] mb-1.5">
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>WhatsApp</span>
                 </div>
-                <div>
-                  <span className="font-display text-xs font-bold text-white block">WhatsApp</span>
-                  <span className="font-mono text-xs text-zinc-400">{contact.whatsappNumber}</span>
+                <div className="font-display text-[17px] font-medium text-[#FEF9E7]">
+                  {contact.whatsappNumber}
                 </div>
               </div>
-              <ArrowUpRight className="w-4 h-4 text-zinc-500 group-hover:text-white transition-colors" />
+              <span className="circle-arrow-btn">
+                <ArrowUpRight className="w-4 h-4" />
+              </span>
             </a>
 
             <div className="grid grid-cols-3 gap-3">
               {[
-                { label: 'LinkedIn', href: contact.linkedin, Icon: Linkedin },
-                { label: 'GitHub', href: contact.github, Icon: Github },
-                { label: 'Instagram', href: contact.instagram, Icon: Instagram },
-              ].map(({ label, href, Icon }) => (
+                { label: 'GitHub', href: contact.github, icon: Github },
+                { label: 'LinkedIn', href: contact.linkedin, icon: Linkedin },
+                { label: 'Instagram', href: contact.instagram, icon: Instagram },
+              ].map(({ label, href, icon: Icon }) => (
                 <a
                   key={label}
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="arch-card p-3.5 flex flex-col justify-between group"
+                  className="rounded-2xl border border-[#F5B942]/18 bg-[#100D09] py-4 px-3 flex flex-col items-center gap-2 text-[12px] font-medium text-[#C9BDA7] hover:text-[#FDE68A] hover:border-[#FDE68A]/45 transition-colors"
                 >
-                  <div className="flex items-center justify-between mb-2">
-                    <Icon className="w-4 h-4 text-zinc-300 group-hover:text-[#DC2626] transition-colors" />
-                    <ArrowUpRight className="w-3 h-3 text-zinc-600 group-hover:text-white" />
-                  </div>
-                  <span className="font-mono text-[11px] text-zinc-200">{label}</span>
+                  <Icon className="w-4 h-4" />
+                  <span>{label}</span>
                 </a>
               ))}
             </div>
           </div>
 
-          {/* Right 7 Cols: Brief Form */}
-          <div className="lg:col-span-7 arch-card p-6 sm:p-8">
-            <h3 className="font-display text-xl font-bold text-white mb-1">
-              Transmit Project Brief
-            </h3>
-            <p className="text-xs text-[#8B8D98] mb-6">
-              Direct studio dispatch — responses within 24 hours.
-            </p>
-
-            {formSent ? (
-              <div className="p-8 rounded bg-[#141419] border border-[#DC2626]/40 text-center">
-                <Check className="w-6 h-6 text-[#DC2626] mx-auto mb-2" />
-                <h4 className="font-display text-base font-bold text-white mb-1">
-                  Brief Transmitted
-                </h4>
-                <p className="text-xs text-zinc-400">
-                  Thank you{formData.name ? `, ${formData.name}` : ''}. Your inquiry has been recorded.
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="Name or Organization"
-                    className="w-full px-3.5 py-2.5 rounded bg-[#070709] border border-[#1E1E24] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#DC2626] transition-colors"
-                  />
-                  <input
-                    type="email"
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="Email Address"
-                    className="w-full px-3.5 py-2.5 rounded bg-[#070709] border border-[#1E1E24] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#DC2626] transition-colors"
-                  />
-                </div>
-                <textarea
-                  rows={4}
-                  required
-                  value={formData.message}
-                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  placeholder="Outline your project scope, architecture requirements, or timeline..."
-                  className="w-full px-3.5 py-2.5 rounded bg-[#070709] border border-[#1E1E24] text-xs text-white placeholder-zinc-500 focus:outline-none focus:border-[#DC2626] transition-colors resize-none"
-                />
-                <button
-                  type="submit"
-                  className="btn-crimson px-6 py-2.5 text-xs font-semibold inline-flex items-center gap-2"
-                >
-                  <Send className="w-3.5 h-3.5" />
-                  <span>Send Brief</span>
-                </button>
-              </form>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* 4-Column Architectural Footer */}
-      <footer className="bg-[#0D0D11] border-t border-[#1E1E24] py-16 px-4 sm:px-8 text-left">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-[#1E1E24]">
-            <div className="md:col-span-5">
-              <div className="flex items-center gap-3 mb-4">
-                <span className="w-7 h-7 rounded bg-gradient-to-br from-white via-zinc-300 to-zinc-600 p-[1px] flex items-center justify-center">
-                  <span className="w-full h-full rounded-[3px] bg-[#070709] flex items-center justify-center">
-                    <span className="w-2.5 h-2.5 bg-[#DC2626] rotate-45" />
-                  </span>
-                </span>
-                <span className="font-display text-sm font-bold text-white">{brand.name}</span>
-              </div>
-              <p className="text-xs text-[#8B8D98] leading-relaxed max-w-sm">
-                {brand.bio}
+          {/* Brief Form */}
+          <form
+            onSubmit={handleSubmit}
+            className="lg:col-span-7 rounded-2xl border border-[#F5B942]/18 bg-[#100D09] p-6 sm:p-8 space-y-5"
+          >
+            <div>
+              <h3 className="font-display text-[20px] font-medium text-[#FEF9E7]">
+                Initiate a brief
+              </h3>
+              <p className="text-[13.5px] text-[#9C8E75] mt-1">
+                Tell me what you’re building — I’ll respond directly.
               </p>
             </div>
 
-            <div className="md:col-span-2">
-              <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400 mb-4">
-                Navigation
-              </h4>
-              <ul className="space-y-2.5 text-xs text-zinc-300">
-                <li>
-                  <button onClick={() => onNavigate('practice')} className="hover:text-white">
-                    Practice
-                  </button>
-                </li>
-                <li>
-                  <button onClick={() => onNavigate('works')} className="hover:text-white">
-                    Selected Works
-                  </button>
-                </li>
-                <li>
-                  <button onClick={() => onNavigate('capabilities')} className="hover:text-white">
-                    Technology Stack
-                  </button>
-                </li>
-                <li>
-                  <button onClick={() => onNavigate('honors')} className="hover:text-white">
-                    Honors
-                  </button>
-                </li>
-              </ul>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-[12px] text-[#C9BDA7] mb-1.5" htmlFor="brief-name">
+                  Name
+                </label>
+                <input
+                  id="brief-name"
+                  required
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="Your name"
+                  className="w-full px-4 py-3 rounded-xl bg-[#070604] border border-[#F5B942]/18 focus:border-[#F5B942] text-[14px] text-[#FEF9E7] placeholder:text-[#6E6352] focus:outline-none transition-colors"
+                />
+              </div>
+              <div>
+                <label className="block text-[12px] text-[#C9BDA7] mb-1.5" htmlFor="brief-email">
+                  Email
+                </label>
+                <input
+                  id="brief-email"
+                  required
+                  type="email"
+                  value={formData.email}
+                  onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
+                  placeholder="you@domain.com"
+                  className="w-full px-4 py-3 rounded-xl bg-[#070604] border border-[#F5B942]/18 focus:border-[#F5B942] text-[14px] text-[#FEF9E7] placeholder:text-[#6E6352] focus:outline-none transition-colors"
+                />
+              </div>
             </div>
 
-            <div className="md:col-span-3">
-              <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400 mb-4">
-                Flagship Systems
-              </h4>
-              <ul className="space-y-2.5 text-xs text-zinc-300">
-                <li>
-                  <button onClick={() => onNavigate('works')} className="hover:text-white">
-                    Keys.AI Ecosystem
-                  </button>
-                </li>
-                <li>
-                  <button onClick={() => onNavigate('works')} className="hover:text-white">
-                    Crown Code Terminal Agent
-                  </button>
-                </li>
-                <li>
-                  <button onClick={() => onNavigate('works')} className="hover:text-white">
-                    ReviewBOT Diagnostics
-                  </button>
-                </li>
-              </ul>
+            <div>
+              <label className="block text-[12px] text-[#C9BDA7] mb-1.5" htmlFor="brief-message">
+                Project details
+              </label>
+              <textarea
+                id="brief-message"
+                required
+                rows={4}
+                value={formData.message}
+                onChange={(e) => setFormData((p) => ({ ...p, message: e.target.value }))}
+                placeholder="Share your vision, timeline, or technical goals..."
+                className="w-full px-4 py-3 rounded-xl bg-[#070604] border border-[#F5B942]/18 focus:border-[#F5B942] text-[14px] text-[#FEF9E7] placeholder:text-[#6E6352] focus:outline-none transition-colors resize-none"
+              />
             </div>
 
-            <div className="md:col-span-2">
-              <h4 className="font-mono text-[10px] uppercase tracking-[0.18em] text-zinc-400 mb-4">
-                Resources
-              </h4>
-              <ul className="space-y-2.5 text-xs text-zinc-300">
-                <li>
-                  <a href={brand.dossierUrl} target="_blank" rel="noopener noreferrer" className="hover:text-white">
-                    Engineering Dossier ↗
-                  </a>
-                </li>
-                <li>
-                  <a href={contact.github} target="_blank" rel="noopener noreferrer" className="hover:text-white">
-                    GitHub ↗
-                  </a>
-                </li>
-                <li>
-                  <a href={contact.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-white">
-                    LinkedIn ↗
-                  </a>
-                </li>
-              </ul>
-            </div>
-          </div>
+            <button
+              type="submit"
+              className="btn-gold w-full sm:w-auto px-7 py-3 text-[13.5px] inline-flex items-center justify-center gap-2"
+            >
+              {formSent ? (
+                <>
+                  <Check className="w-4 h-4" />
+                  <span>Brief received</span>
+                </>
+              ) : (
+                <>
+                  <span>Send brief</span>
+                  <Send className="w-3.5 h-3.5" />
+                </>
+              )}
+            </button>
+          </form>
+        </div>
 
-          <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] font-mono text-zinc-500">
-            <span>{brand.name} · Creative Systems &amp; AI Architecture</span>
-            <span className="flex items-center gap-3">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
-                Agentic AI
-              </span>
-              <span>·</span>
-              <span>Real-Time 3D</span>
-              <span>·</span>
-              <span>Full-Stack Engineering</span>
+        <div className="mt-16 pt-8 border-t border-[#F5B942]/12 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-[#9C8E75]">
+          <div className="flex items-center gap-3">
+            <span className="font-display font-semibold tracking-[0.22em] uppercase text-[#FDE68A] text-[11px]">
+              Harman Sadhwani
             </span>
+            <span>·</span>
+            <span>© 2026</span>
+          </div>
+          <div className="flex items-center gap-6">
+            {[
+              { id: 'hero', label: 'Overview' },
+              { id: 'works', label: 'Spiral Works' },
+              { id: 'stack', label: 'Gyroscope' },
+              { id: 'honors', label: 'Honors' },
+            ].map((link) => (
+              <button
+                key={link.id}
+                onClick={() => onNavigate(link.id)}
+                className="hover:text-[#FDE68A] transition-colors"
+              >
+                {link.label}
+              </button>
+            ))}
           </div>
         </div>
-      </footer>
-    </>
+      </div>
+    </footer>
   );
 }

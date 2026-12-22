@@ -1,105 +1,192 @@
-import { Cloud, Cpu, Layers, Terminal, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
 import { studioData } from '../data/studioData';
 import RevealHeading from './RevealHeading';
 
 export default function ProcessSection() {
-  const { brand } = studioData;
-  const stepIcons = [Layers, Cpu, Terminal, Cloud];
+  const { processSteps } = studioData.brand;
+  const [activeStep, setActiveStep] = useState(0);
 
   return (
-    <section id="process" className="relative bg-[#0D0D11]/78 border-y border-[#1E1E24] py-24 sm:py-28 px-4 sm:px-8">
+    <section
+      id="process"
+      data-theme="light"
+      className="relative bg-white text-[#14141D] py-28 sm:py-32 px-4 sm:px-8 border-t border-[#14141D]/[0.06]"
+    >
       <div className="max-w-7xl mx-auto">
-        {/* Process Header */}
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <div className="eyebrow justify-center mb-4">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
-            <span>Our Process</span>
-          </div>
-          <RevealHeading
-            primary="From architecture"
-            secondary="to live edge."
-            className="font-display font-bold text-[clamp(1.85rem,4vw,3rem)] leading-[1.08] tracking-[-0.03em]"
-          />
-          <p className="mt-4 text-sm text-[#8B8D98]">
-            A disciplined four-stage engineering cadence uniting system reliability with spatial visual craft.
-          </p>
-        </div>
-
-        {/* 4-Column Horizontal Process Timeline */}
-        <div className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-20">
-          {/* Desktop Connector Line */}
-          <div
-            className="hidden lg:block absolute top-5 left-[12%] right-[12%] h-[1px] bg-gradient-to-r from-[#27272E] via-[#DC2626] to-[#27272E]"
-            aria-hidden="true"
-          />
-
-          {brand.processSteps.map((step, idx) => {
-            const Icon = stepIcons[idx] || Layers;
-            return (
-              <div key={step.step} className="relative flex flex-col items-start lg:items-center lg:text-center group">
-                {/* Numbered Ring */}
-                <div className="relative z-10 w-10 h-10 rounded-full bg-[#070709] border border-[#DC2626] flex items-center justify-center font-mono text-xs font-semibold text-white mb-6 shadow-[0_0_20px_rgba(220,38,38,0.25)]">
-                  {step.step}
-                </div>
-
-                {/* Square Icon Box */}
-                <div className="w-14 h-14 rounded border border-[#27272E] bg-[#070709] flex items-center justify-center mb-5 transition-colors duration-300 group-hover:bg-[#DC2626] group-hover:border-[#DC2626]">
-                  <Icon className="w-6 h-6 text-zinc-200 group-hover:text-white transition-colors" />
-                </div>
-
-                <span className="font-mono text-[10px] tracking-[0.18em] uppercase text-[#DC2626] mb-1">
-                  {step.subtitle}
-                </span>
-                <h3 className="font-display text-lg font-bold text-white mb-2">
-                  {step.title}
-                </h3>
-                <p className="text-xs sm:text-[13px] text-[#8B8D98] leading-relaxed">
-                  {step.description}
-                </p>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Why Crown Pierce 50/50 Split */}
-        <div className="pt-16 border-t border-[#1E1E24] grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-5 text-left">
-            <div className="eyebrow mb-4">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
-              <span>Why {brand.name}</span>
+        {/* Split-Screen Engineering Flow (Mercury Cool Mist Diagram) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          {/* Left Copy */}
+          <div className="lg:col-span-5">
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#5265FF] mb-4">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#5265FF]" />
+              <span>How Systems Ship</span>
             </div>
             <RevealHeading
-              primary="Engineered for clarity,"
-              secondary="built without fluff."
-              className="font-display font-bold text-[clamp(1.65rem,3.2vw,2.4rem)] leading-[1.1] tracking-[-0.03em]"
+              primary="From architecture"
+              secondary="to production edge."
+              italic
+              theme="light"
+              className="font-display font-medium text-[clamp(2.1rem,4vw,3.2rem)] leading-[1.06] tracking-[-0.03em]"
             />
-            <p className="mt-4 text-sm text-[#8B8D98] leading-relaxed">
-              Every system is designed for real-world throughput: fast local/cloud model routing, accessible responsive UI, and measurable competition &amp; production outcomes.
+            <p className="mt-5 text-[15px] leading-[1.62] text-[#5C5C68]">
+              Every build follows a disciplined four-stage execution loop — ensuring clean system contracts, resilient AI orchestration, and effortless motion.
             </p>
-            <div className="mt-8 grid grid-cols-3 gap-4 pt-6 border-t border-[#1E1E24]">
-              {brand.stats.slice(0, 3).map((st) => (
-                <div key={st.label}>
-                  <div className="font-display text-2xl font-bold text-white tabular-nums">
-                    {st.value}
-                  </div>
-                  <div className="text-[11px] text-[#8B8D98] mt-0.5">{st.label}</div>
-                </div>
-              ))}
+
+            {/* Interactive Step Selector */}
+            <div className="mt-8 space-y-2">
+              {processSteps.map((st, idx) => {
+                const isActive = idx === activeStep;
+                return (
+                  <button
+                    key={st.step}
+                    onClick={() => setActiveStep(idx)}
+                    className={`w-full text-left px-4 py-3.5 rounded-xl border transition-all duration-300 flex items-start gap-4 ${
+                      isActive
+                        ? 'bg-[#F4F3EF] border-[#14141D]/12 shadow-sm'
+                        : 'bg-transparent border-transparent hover:bg-[#F4F3EF]/60'
+                    }`}
+                  >
+                    <span
+                      className={`font-mono text-[11px] mt-0.5 tabular-nums ${
+                        isActive ? 'text-[#5265FF] font-semibold' : 'text-[#8B8B98]'
+                      }`}
+                    >
+                      {st.step}
+                    </span>
+                    <div>
+                      <div className="font-display text-[15.5px] font-semibold text-[#14141D]">
+                        {st.title}
+                      </div>
+                      <div className="text-[13.5px] text-[#5C5C68] mt-0.5 leading-snug">
+                        {st.description}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {brand.whyCards.map((card) => (
-              <div key={card.title} className="arch-card p-6 text-left group">
-                <div className="w-10 h-10 rounded border border-[#27272E] bg-[#070709] flex items-center justify-center mb-4 transition-colors duration-300 group-hover:bg-[#DC2626] group-hover:border-[#DC2626]">
-                  <ShieldCheck className="w-4 h-4 text-zinc-200 group-hover:text-white transition-colors" />
+          {/* Right Cool Glacier Mist Animated Node-Branching Diagram */}
+          <div className="lg:col-span-7">
+            <div className="relative rounded-2xl bg-[#E3ECF2] border border-[#14141D]/[0.06] p-6 sm:p-10 min-h-[380px] flex flex-col justify-center overflow-hidden">
+              {/* Subtle Dot Grid Background */}
+              <div
+                className="absolute inset-0 opacity-45 pointer-events-none"
+                style={{
+                  backgroundImage:
+                    'radial-gradient(rgba(20,20,29,0.16) 1px, transparent 1px)',
+                  backgroundSize: '22px 22px',
+                }}
+                aria-hidden="true"
+              />
+
+              {/* Interactive SVG Flow Topology */}
+              <div className="relative z-10 flex flex-col items-center gap-6">
+                {/* Root Node */}
+                <div
+                  className={`px-5 py-3 rounded-xl bg-white border shadow-[0_12px_30px_-10px_rgba(20,20,29,0.12)] flex items-center gap-3 transition-all duration-300 ${
+                    activeStep === 0
+                      ? 'border-[#5265FF] ring-4 ring-[#5265FF]/15 scale-[1.03]'
+                      : 'border-[#14141D]/[0.08]'
+                  }`}
+                >
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#5265FF]" />
+                  <div>
+                    <div className="font-display text-[14px] font-semibold text-[#14141D]">
+                      System Blueprint
+                    </div>
+                    <div className="font-mono text-[10px] uppercase tracking-wider text-[#6E6E7C]">
+                      Contracts · Schemas · Boundaries
+                    </div>
+                  </div>
                 </div>
-                <h4 className="font-display text-base font-bold text-white mb-1.5">
-                  {card.title}
-                </h4>
-                <p className="text-xs text-[#8B8D98] leading-relaxed">{card.description}</p>
+
+                {/* Animated Curved Connectors */}
+                <svg
+                  viewBox="0 0 420 56"
+                  className="w-full max-w-[420px] h-14 overflow-visible"
+                  fill="none"
+                >
+                  <path
+                    d="M210 0 C210 28, 70 22, 70 56"
+                    stroke="#5265FF"
+                    strokeOpacity="0.28"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M210 0 C210 28, 70 22, 70 56"
+                    stroke="#5265FF"
+                    strokeWidth="1.75"
+                    strokeDasharray="6 12"
+                    className="animate-dash-flow"
+                  />
+                  <path
+                    d="M210 0 L210 56"
+                    stroke="#5265FF"
+                    strokeOpacity="0.28"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M210 0 L210 56"
+                    stroke="#5265FF"
+                    strokeWidth="1.75"
+                    strokeDasharray="6 12"
+                    className="animate-dash-flow"
+                  />
+                  <path
+                    d="M210 0 C210 28, 350 22, 350 56"
+                    stroke="#5265FF"
+                    strokeOpacity="0.28"
+                    strokeWidth="1.5"
+                  />
+                  <path
+                    d="M210 0 C210 28, 350 22, 350 56"
+                    stroke="#5265FF"
+                    strokeWidth="1.75"
+                    strokeDasharray="6 12"
+                    className="animate-dash-flow"
+                  />
+                </svg>
+
+                {/* Branching Target Nodes */}
+                <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                  {[
+                    { idx: 1, title: 'AI Orchestrator', meta: 'MCP · RAG · Ollama' },
+                    { idx: 2, title: 'Spatial UI', meta: 'React · GLSL · GSAP' },
+                    { idx: 3, title: 'Cloud Edge', meta: 'CI/CD · Telemetry' },
+                  ].map((node) => {
+                    const highlighted = activeStep === node.idx;
+                    return (
+                      <button
+                        key={node.title}
+                        onClick={() => setActiveStep(node.idx)}
+                        className={`text-left px-4 py-4 rounded-xl bg-white border transition-all duration-300 shadow-[0_12px_28px_-12px_rgba(20,20,29,0.12)] ${
+                          highlighted
+                            ? 'border-[#5265FF] ring-4 ring-[#5265FF]/15 -translate-y-1'
+                            : 'border-[#14141D]/[0.08] hover:-translate-y-0.5'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between mb-2">
+                          <span
+                            className={`w-2 h-2 rounded-full ${
+                              highlighted ? 'bg-[#5265FF]' : 'bg-[#B8C4D0]'
+                            }`}
+                          />
+                          <span className="font-mono text-[10px] text-[#7E8A98]">0{node.idx + 1}</span>
+                        </div>
+                        <div className="font-display text-[14px] font-semibold text-[#14141D]">
+                          {node.title}
+                        </div>
+                        <div className="font-mono text-[10.5px] text-[#5C6A78] mt-1">
+                          {node.meta}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            ))}
+            </div>
           </div>
         </div>
       </div>

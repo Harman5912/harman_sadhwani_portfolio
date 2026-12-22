@@ -1,106 +1,100 @@
-import { Briefcase, Building2, Calendar, CheckCircle2, GraduationCap, Shield } from 'lucide-react';
-import { certifications, studioData } from '../data/studioData';
+import { useState } from 'react';
+import { ArrowUpRight } from 'lucide-react';
+import { additionalProjects, ProjectItem } from '../data/studioData';
 import RevealHeading from './RevealHeading';
+import { handleSpotlightLeave, handleSpotlightMove } from '../hooks/useSpotlight';
 
-export default function TrackSection() {
-  const { experience, education } = studioData;
+interface TrackSectionProps {
+  onSelectProject: (project: ProjectItem) => void;
+}
+
+export default function TrackSection({ onSelectProject }: TrackSectionProps) {
+  const filters = ['All', 'Hackathon', 'Academic', 'AI'];
+  const [activeFilter, setActiveFilter] = useState('All');
+
+  const filtered =
+    activeFilter === 'All'
+      ? additionalProjects
+      : additionalProjects.filter(
+          (p) => p.type === activeFilter || p.filterTags.includes(activeFilter)
+        );
 
   return (
-    <section id="track" className="relative bg-[#070709]/72 py-24 sm:py-28 px-4 sm:px-8">
+    <section
+      id="track"
+      data-theme="dark"
+      className="relative bg-[#111119] text-[#F5F5F7] py-24 px-4 sm:px-8 border-t border-white/[0.08]"
+    >
       <div className="max-w-7xl mx-auto">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left 5 Cols: Experience + Education */}
-          <div className="lg:col-span-5 text-left space-y-6">
-            <div>
-              <div className="eyebrow mb-4">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
-                <span>Track &amp; Foundation</span>
-              </div>
-              <RevealHeading
-                primary="Experience,"
-                secondary="academic rigor."
-                className="font-display font-bold text-[clamp(1.85rem,3.6vw,2.65rem)] leading-[1.08] tracking-[-0.03em]"
-              />
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div>
+            <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#8E9BFF] mb-4">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#8E9BFF]" />
+              <span>Track &amp; Recognition</span>
             </div>
+            <RevealHeading
+              primary="Additional builds"
+              secondary="& research papers."
+              italic
+              className="font-display font-medium text-[clamp(2rem,3.8vw,3rem)] leading-[1.08] tracking-[-0.03em]"
+            />
+          </div>
 
-            {experience.map((exp) => (
-              <div key={exp.id} className="arch-card p-6 text-left">
-                <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-[#DC2626] uppercase tracking-wider">
-                    <Briefcase className="w-3.5 h-3.5" />
-                    <span>{exp.track}</span>
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[11px] text-zinc-400">
-                    <Calendar className="w-3 h-3" />
-                    <span>{exp.duration}</span>
-                  </span>
-                </div>
-
-                <h3 className="font-display text-xl font-bold text-white mb-1">{exp.role}</h3>
-                <div className="flex items-center gap-1.5 font-mono text-xs text-zinc-400 mb-4">
-                  <Building2 className="w-3.5 h-3.5 text-[#DC2626]" />
-                  <span>{exp.organization}</span>
-                </div>
-
-                <div className="space-y-2.5">
-                  {exp.highlights.map((h) => (
-                    <div key={h} className="flex items-start gap-2.5 text-xs text-[#8B8D98]">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-[#DC2626] shrink-0 mt-0.5" />
-                      <span className="leading-relaxed">{h}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+          <div className="flex flex-wrap gap-2">
+            {filters.map((f) => (
+              <button
+                key={f}
+                onClick={() => setActiveFilter(f)}
+                className={`px-4 py-1.5 rounded-full text-[12.5px] font-medium transition-colors ${
+                  activeFilter === f
+                    ? 'bg-white text-[#111119]'
+                    : 'bg-white/[0.06] text-[#A4A4B4] hover:text-white border border-white/[0.08]'
+                }`}
+              >
+                {f}
+              </button>
             ))}
+          </div>
+        </div>
 
-            <div className="arch-card p-6 text-left">
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <span className="inline-flex items-center gap-1.5 font-mono text-[10px] text-zinc-300 uppercase tracking-wider">
-                  <GraduationCap className="w-3.5 h-3.5 text-[#DC2626]" />
-                  <span>Academic Program</span>
+        {/* Mercury-Style Spotlight Cards with Circular Arrow Buttons */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filtered.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => onSelectProject(item)}
+              onMouseMove={handleSpotlightMove}
+              onMouseLeave={handleSpotlightLeave}
+              className="spotlight-card group rounded-2xl border border-white/[0.08] bg-[#161621] p-6 text-left flex flex-col justify-between min-h-[250px] hover:border-white/[0.2] transition-colors"
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-5">
+                  <span className="px-3 py-1 rounded-full bg-[#0D0D14] border border-white/[0.08] font-mono text-[10.5px] uppercase tracking-wider text-[#B8C0FF]">
+                    {item.category}
+                  </span>
+                  <span className="font-mono text-[11px] text-[#7E7E90] tabular-nums">
+                    {item.year}
+                  </span>
+                </div>
+
+                <h3 className="font-display text-[19px] font-medium tracking-[-0.02em] text-white leading-snug">
+                  {item.name}
+                </h3>
+                <p className="mt-2.5 text-[13.5px] leading-relaxed text-[#9C9CA8] line-clamp-2">
+                  {item.description}
+                </p>
+              </div>
+
+              <div className="mt-6 pt-4 border-t border-white/[0.06] flex items-center justify-between">
+                <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#8E8E9E] truncate pr-3">
+                  {item.outcome}
                 </span>
-                <span className="px-2 py-0.5 rounded bg-[#DC2626]/15 border border-[#DC2626]/30 font-mono text-[10px] text-[#EF4444]">
-                  Active Scholar
+                <span className="circle-arrow-btn shrink-0">
+                  <ArrowUpRight className="w-4 h-4" />
                 </span>
               </div>
-              <h3 className="font-display text-lg font-bold text-white mb-1.5">
-                {education.degree}
-              </h3>
-              <p className="text-xs text-[#8B8D98] leading-relaxed">{education.focus}</p>
-            </div>
-          </div>
-
-          {/* Right 7 Cols: 6 Technical Certifications */}
-          <div className="lg:col-span-7 text-left">
-            <div className="flex items-center justify-between pb-4 mb-6 border-b border-[#1E1E24]">
-              <h3 className="font-display text-lg font-bold text-white">
-                Technical Certifications
-              </h3>
-              <span className="font-mono text-xs text-zinc-500">06 CREDENTIALS</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {certifications.map((cred, idx) => (
-                <div key={cred.id} className="arch-card p-5 text-left group">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="font-mono text-[10px] text-[#DC2626] uppercase tracking-wider">
-                      {cred.provider}
-                    </span>
-                    <span className="font-mono text-[10px] text-zinc-600">
-                      0{idx + 1}
-                    </span>
-                  </div>
-                  <div className="flex items-start gap-2.5 mb-1.5">
-                    <Shield className="w-4 h-4 text-zinc-400 group-hover:text-[#DC2626] transition-colors shrink-0 mt-0.5" />
-                    <h4 className="font-display text-sm font-bold text-white">{cred.title}</h4>
-                  </div>
-                  <p className="text-xs text-[#8B8D98] leading-relaxed pl-6">
-                    {cred.description}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
+            </button>
+          ))}
         </div>
       </div>
     </section>
