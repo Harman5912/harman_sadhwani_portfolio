@@ -1,71 +1,68 @@
 import { useEffect, useRef } from 'react';
+import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react';
+import { spring } from '../lib/animateTokens';
+import { useCanHover } from './animate/Primitives';
 
-// Global Golden Pointer-Reactive Aura (inspired by Stitch PointerAnimations.html)
+// Minimalist monochrome pointer ring using Motion values (Rule A10: zero re-renders)
 export default function GoldenPointerFX() {
-  const ringRef = useRef<HTMLDivElement>(null);
-  const dotRef = useRef<HTMLDivElement>(null);
+  const reduce = useReducedMotion();
+  const canHover = useCanHover();
+
+  const x = useMotionValue(-100);
+  const y = useMotionValue(-100);
+  const opacity = useMotionValue(0);
+
+  const ringX = useSpring(x, { stiffness: spring.highlight.stiffness, damping: spring.highlight.damping });
+  const ringY = useSpring(y, { stiffness: spring.highlight.stiffness, damping: spring.highlight.damping });
+  const mounted = useRef(false);
 
   useEffect(() => {
-    if (window.matchMedia('(pointer: coarse)').matches) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    let mx = window.innerWidth / 2;
-    let my = window.innerHeight / 2;
-    let rx = mx;
-    let ry = my;
-    let visible = false;
+    if (reduce || !canHover) return;
 
     const onMove = (e: PointerEvent) => {
-      mx = e.clientX;
-      my = e.clientY;
-      if (!visible) {
-        visible = true;
-        if (ringRef.current) ringRef.current.style.opacity = '1';
-        if (dotRef.current) dotRef.current.style.opacity = '1';
-      }
-      if (dotRef.current) {
-        dotRef.current.style.transform = `translate3d(${mx}px, ${my}px, 0) translate(-50%, -50%)`;
+      x.set(e.clientX);
+      y.set(e.clientY);
+      if (!mounted.current) {
+        mounted.current = true;
+        opacity.set(1);
       }
     };
-
     const onLeave = () => {
-      visible = false;
-      if (ringRef.current) ringRef.current.style.opacity = '0';
-      if (dotRef.current) dotRef.current.style.opacity = '0';
+      mounted.current = false;
+      opacity.set(0);
     };
 
     window.addEventListener('pointermove', onMove, { passive: true });
     document.addEventListener('pointerleave', onLeave);
-
-    let raf = 0;
-    const loop = () => {
-      rx += (mx - rx) * 0.14;
-      ry += (my - ry) * 0.14;
-      if (ringRef.current) {
-        ringRef.current.style.transform = `translate3d(${rx}px, ${ry}px, 0) translate(-50%, -50%)`;
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-
     return () => {
-      cancelAnimationFrame(raf);
       window.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerleave', onLeave);
     };
-  }, []);
+  }, [canHover, opacity, reduce, x, y]);
+
+  if (reduce || !canHover) return null;
 
   return (
     <div className="fixed inset-0 pointer-events-none z-[60] hidden md:block" aria-hidden="true">
-      <div
-        ref={ringRef}
-        className="w-10 h-10 rounded-full border border-[#FDE68A]/40 shadow-[0_0_24px_rgba(245,185,66,0.22)] opacity-0 transition-opacity duration-300 will-change-transform"
-        style={{ position: 'fixed', top: 0, left: 0 }}
+      <motion.div
+        style={{
+          x: ringX,
+          y: ringY,
+          opacity,
+          translateX: '-50%',
+          translateY: '-50%',
+        }}
+        className="fixed top-0 left-0 w-9 h-9 rounded-full border border-white/35"
       />
-      <div
-        ref={dotRef}
-        className="w-1.5 h-1.5 rounded-full bg-[#FDE68A] shadow-[0_0_10px_#F5B942] opacity-0 transition-opacity duration-200 will-change-transform"
-        style={{ position: 'fixed', top: 0, left: 0 }}
+      <motion.div
+        style={{
+          x,
+          y,
+          opacity,
+          translateX: '-50%',
+          translateY: '-50%',
+        }}
+        className="fixed top-0 left-0 w-1.5 h-1.5 rounded-full bg-white"
       />
     </div>
   );

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowUpRight,
   Check,
@@ -11,7 +12,8 @@ import {
   Send,
 } from 'lucide-react';
 import { studioData } from '../data/studioData';
-import { handleSpotlightLeave, handleSpotlightMove } from '../hooks/useSpotlight';
+import { blur, motionTransition, scale, spring } from '../lib/animateTokens';
+import { PressButton, SectionReveal, SpotlightSurface } from './animate/Primitives';
 
 interface ConnectSectionProps {
   onNavigate: (id: string) => void;
@@ -19,8 +21,9 @@ interface ConnectSectionProps {
 
 export default function ConnectSection({ onNavigate }: ConnectSectionProps) {
   const { contact, brand } = studioData;
+  const reduce = useReducedMotion();
   const [copied, setCopied] = useState(false);
-  const [formSent, setFormSent] = useState(false);
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
 
   const handleCopyEmail = () => {
@@ -31,116 +34,155 @@ export default function ConnectSection({ onNavigate }: ConnectSectionProps) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setFormSent(true);
+    if (status !== 'idle') return;
+    setStatus('sending');
     setTimeout(() => {
-      setFormSent(false);
-      setFormData({ name: '', email: '', message: '' });
-    }, 3600);
+      setStatus('sent');
+      setTimeout(() => {
+        setStatus('idle');
+        setFormData({ name: '', email: '', message: '' });
+      }, 2800);
+    }, 650);
   };
 
   return (
     <footer
       id="connect"
-      className="relative bg-[#070604] text-[#FEF9E7] border-t border-[#F5B942]/15 overflow-hidden"
+      className="relative bg-[#050505] text-white border-t border-white/15 overflow-hidden"
     >
+      {/* Screen-reader live region for copy / form status (Rule A17) */}
+      <span role="status" className="sr-only">
+        {copied ? 'Email copied to clipboard' : status === 'sent' ? 'Brief received' : ''}
+      </span>
+
       <div
         className="absolute top-0 left-1/2 -translate-x-1/2 w-[700px] h-[320px] rounded-full blur-[130px] pointer-events-none opacity-22"
-        style={{ background: 'radial-gradient(circle, #F5B942 0%, transparent 70%)' }}
+        style={{ background: 'radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 70%)' }}
         aria-hidden="true"
       />
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 pt-24 pb-16">
-        <div className="max-w-3xl mx-auto text-center mb-16">
-          <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-[#F5B942] mb-4">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#F5B942]" />
+        <SectionReveal className="max-w-3xl mx-auto text-center mb-16">
+          <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.2em] text-white mb-4">
+            <span className="w-1.5 h-1.5 rounded-full bg-white" />
             <span>Direct Collaboration</span>
           </div>
           <h2 className="font-display font-medium text-[clamp(2.4rem,5.2vw,4.1rem)] leading-[1.04] tracking-[-0.035em]">
             Let’s forge something{' '}
-            <span className="font-editorial italic font-normal text-gold-shimmer">
+            <span className="font-editorial italic font-normal text-mono-shimmer">
               unforgettable.
             </span>
           </h2>
-          <p className="mt-4 text-[15px] text-[#B8AA92]">
+          <p className="mt-4 text-[15px] text-neutral-400">
             Open for flagship product engineering, autonomous AI agent pipelines, and kinetic 3D WebGL experiences.
           </p>
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
-            <a
+            <motion.a
               href={`mailto:${contact.email}`}
-              className="btn-gold px-7 py-3 text-[13.5px] inline-flex items-center gap-2"
+              whileTap={reduce ? undefined : { transform: `scale(${scale.press})` }}
+              transition={spring.press}
+              className="btn-mono px-7 py-3 text-[13.5px] inline-flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-white"
             >
               <span>Email me directly</span>
               <ArrowUpRight className="w-4 h-4" />
-            </a>
-            <a
+            </motion.a>
+            <motion.a
               href={brand.dossierUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="glass-pill-gold rounded-full px-6 py-3 text-[13.5px] font-medium text-[#FEF9E7] inline-flex items-center gap-2"
+              whileTap={reduce ? undefined : { transform: `scale(${scale.press})` }}
+              transition={spring.press}
+              className="glass-pill-mono rounded-full px-6 py-3 text-[13.5px] font-medium text-white inline-flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-white"
             >
               <span>Download resume</span>
-              <ArrowUpRight className="w-4 h-4 text-[#F5B942]" />
-            </a>
-            <a
+              <ArrowUpRight className="w-4 h-4 text-white" />
+            </motion.a>
+            <motion.a
               href={brand.portfolioUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="glass-pill-gold rounded-full px-6 py-3 text-[13.5px] font-medium text-[#FEF9E7] inline-flex items-center gap-2"
+              whileTap={reduce ? undefined : { transform: `scale(${scale.press})` }}
+              transition={spring.press}
+              className="glass-pill-mono rounded-full px-6 py-3 text-[13.5px] font-medium text-white inline-flex items-center gap-2 focus-visible:ring-2 focus-visible:ring-white"
             >
               <span>Portfolio PDF</span>
-              <ArrowUpRight className="w-4 h-4 text-[#F5B942]" />
-            </a>
+              <ArrowUpRight className="w-4 h-4 text-white" />
+            </motion.a>
           </div>
-        </div>
+        </SectionReveal>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Channels */}
           <div className="lg:col-span-5 space-y-4">
-            <div
-              onMouseMove={handleSpotlightMove}
-              onMouseLeave={handleSpotlightLeave}
-              className="spotlight-card rounded-2xl border border-[#F5B942]/18 bg-[#100D09] p-6"
-            >
+            <SpotlightSurface className="rounded-2xl border border-white/18 bg-[#0D0D0D] p-6">
               <div className="flex items-center justify-between mb-3">
-                <span className="inline-flex items-center gap-2 text-[11.5px] font-mono uppercase tracking-wider text-[#F5B942]">
+                <span className="inline-flex items-center gap-2 text-[11.5px] font-mono uppercase tracking-wider text-white">
                   <Mail className="w-3.5 h-3.5" />
                   <span>Direct Email</span>
                 </span>
-                <button
+                {/* Animate UI Copy Button with blur + icon scale swap (Rule B6, A17) */}
+                <PressButton
                   onClick={handleCopyEmail}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F5B942]/10 border border-[#F5B942]/25 text-[11px] font-medium text-[#FDE68A] hover:bg-[#F5B942]/20 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/25 text-[11px] font-medium text-white hover:bg-white/20 transition-colors focus-visible:ring-2 focus-visible:ring-white"
                 >
-                  {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-                  <span>{copied ? 'Copied' : 'Copy'}</span>
-                </button>
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.span
+                      key={copied ? 'check' : 'copy'}
+                      initial={{ opacity: 0, scale: reduce ? 1 : scale.icon, filter: blur.icon }}
+                      animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                      exit={{ opacity: 0, scale: reduce ? 1 : scale.icon, filter: blur.icon, transition: motionTransition.swap }}
+                      transition={motionTransition.swap}
+                      className="flex"
+                    >
+                      {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    </motion.span>
+                  </AnimatePresence>
+                  <span className="inline-grid">
+                    <span className="col-start-1 row-start-1 invisible">Copied</span>
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      <motion.span
+                        key={copied ? 'lbl-copied' : 'lbl-copy'}
+                        initial={{ opacity: 0, filter: blur.icon }}
+                        animate={{ opacity: 1, filter: 'blur(0px)' }}
+                        exit={{ opacity: 0, filter: blur.icon, transition: motionTransition.swap }}
+                        transition={motionTransition.swap}
+                        className="col-start-1 row-start-1"
+                      >
+                        {copied ? 'Copied' : 'Copy'}
+                      </motion.span>
+                    </AnimatePresence>
+                  </span>
+                </PressButton>
               </div>
               <a
                 href={`mailto:${contact.email}`}
-                className="font-display text-[17px] font-medium text-[#FEF9E7] hover:text-[#FDE68A] transition-colors break-all"
+                className="font-display text-[17px] font-medium text-white hover:text-white transition-colors break-all"
               >
                 {contact.email}
               </a>
-            </div>
+            </SpotlightSurface>
 
-            <a
+            <motion.a
               href={contact.whatsapp}
               target="_blank"
               rel="noopener noreferrer"
-              className="spotlight-card group flex items-center justify-between rounded-2xl border border-[#F5B942]/18 bg-[#100D09] p-6 hover:border-[#FDE68A]/45 transition-colors"
+              whileTap={reduce ? undefined : { transform: `scale(${scale.choice})` }}
+              transition={spring.press}
+              className="spotlight-card group flex items-center justify-between rounded-2xl border border-white/18 bg-[#0D0D0D] p-6 hover:border-white/45 transition-colors focus-visible:ring-2 focus-visible:ring-white"
             >
               <div>
-                <div className="inline-flex items-center gap-2 text-[11.5px] font-mono uppercase tracking-wider text-[#F5B942] mb-1.5">
+                <div className="inline-flex items-center gap-2 text-[11.5px] font-mono uppercase tracking-wider text-white mb-1.5">
                   <MessageCircle className="w-3.5 h-3.5" />
                   <span>WhatsApp</span>
                 </div>
-                <div className="font-display text-[17px] font-medium text-[#FEF9E7]">
+                <div className="font-display text-[17px] font-medium text-white">
                   {contact.whatsappNumber}
                 </div>
               </div>
               <span className="circle-arrow-btn">
                 <ArrowUpRight className="w-4 h-4" />
               </span>
-            </a>
+            </motion.a>
 
             <div className="grid grid-cols-3 gap-3">
               {[
@@ -148,37 +190,39 @@ export default function ConnectSection({ onNavigate }: ConnectSectionProps) {
                 { label: 'LinkedIn', href: contact.linkedin, icon: Linkedin },
                 { label: 'Instagram', href: contact.instagram, icon: Instagram },
               ].map(({ label, href, icon: Icon }) => (
-                <a
+                <motion.a
                   key={label}
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-2xl border border-[#F5B942]/18 bg-[#100D09] py-4 px-3 flex flex-col items-center gap-2 text-[12px] font-medium text-[#C9BDA7] hover:text-[#FDE68A] hover:border-[#FDE68A]/45 transition-colors"
+                  whileTap={reduce ? undefined : { transform: `scale(${scale.choice})` }}
+                  transition={spring.press}
+                  className="rounded-2xl border border-white/18 bg-[#0D0D0D] py-4 px-3 flex flex-col items-center gap-2 text-[12px] font-medium text-neutral-300 hover:text-white hover:border-white/45 transition-colors focus-visible:ring-2 focus-visible:ring-white"
                 >
                   <Icon className="w-4 h-4" />
                   <span>{label}</span>
-                </a>
+                </motion.a>
               ))}
             </div>
           </div>
 
-          {/* Brief Form */}
+          {/* Brief Form with Animate UI Status Button */}
           <form
             onSubmit={handleSubmit}
-            className="lg:col-span-7 rounded-2xl border border-[#F5B942]/18 bg-[#100D09] p-6 sm:p-8 space-y-5"
+            className="lg:col-span-7 rounded-2xl border border-white/18 bg-[#0D0D0D] p-6 sm:p-8 space-y-5"
           >
             <div>
-              <h3 className="font-display text-[20px] font-medium text-[#FEF9E7]">
+              <h3 className="font-display text-[20px] font-medium text-white">
                 Initiate a brief
               </h3>
-              <p className="text-[13.5px] text-[#9C8E75] mt-1">
+              <p className="text-[13.5px] text-neutral-500 mt-1">
                 Tell me what you’re building — I’ll respond directly.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-[12px] text-[#C9BDA7] mb-1.5" htmlFor="brief-name">
+                <label className="block text-[12px] text-neutral-300 mb-1.5" htmlFor="brief-name">
                   Name
                 </label>
                 <input
@@ -188,11 +232,11 @@ export default function ConnectSection({ onNavigate }: ConnectSectionProps) {
                   value={formData.name}
                   onChange={(e) => setFormData((p) => ({ ...p, name: e.target.value }))}
                   placeholder="Your name"
-                  className="w-full px-4 py-3 rounded-xl bg-[#070604] border border-[#F5B942]/18 focus:border-[#F5B942] text-[14px] text-[#FEF9E7] placeholder:text-[#6E6352] focus:outline-none transition-colors"
+                  className="w-full px-4 py-3 rounded-xl bg-[#050505] border border-white/18 focus:border-white text-[14px] text-white placeholder:text-neutral-600 focus:outline-none transition-colors"
                 />
               </div>
               <div>
-                <label className="block text-[12px] text-[#C9BDA7] mb-1.5" htmlFor="brief-email">
+                <label className="block text-[12px] text-neutral-300 mb-1.5" htmlFor="brief-email">
                   Email
                 </label>
                 <input
@@ -202,13 +246,13 @@ export default function ConnectSection({ onNavigate }: ConnectSectionProps) {
                   value={formData.email}
                   onChange={(e) => setFormData((p) => ({ ...p, email: e.target.value }))}
                   placeholder="you@domain.com"
-                  className="w-full px-4 py-3 rounded-xl bg-[#070604] border border-[#F5B942]/18 focus:border-[#F5B942] text-[14px] text-[#FEF9E7] placeholder:text-[#6E6352] focus:outline-none transition-colors"
+                  className="w-full px-4 py-3 rounded-xl bg-[#050505] border border-white/18 focus:border-white text-[14px] text-white placeholder:text-neutral-600 focus:outline-none transition-colors"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[12px] text-[#C9BDA7] mb-1.5" htmlFor="brief-message">
+              <label className="block text-[12px] text-neutral-300 mb-1.5" htmlFor="brief-message">
                 Project details
               </label>
               <textarea
@@ -218,32 +262,49 @@ export default function ConnectSection({ onNavigate }: ConnectSectionProps) {
                 value={formData.message}
                 onChange={(e) => setFormData((p) => ({ ...p, message: e.target.value }))}
                 placeholder="Share your vision, timeline, or technical goals..."
-                className="w-full px-4 py-3 rounded-xl bg-[#070604] border border-[#F5B942]/18 focus:border-[#F5B942] text-[14px] text-[#FEF9E7] placeholder:text-[#6E6352] focus:outline-none transition-colors resize-none"
+                className="w-full px-4 py-3 rounded-xl bg-[#050505] border border-white/18 focus:border-white text-[14px] text-white placeholder:text-neutral-600 focus:outline-none transition-colors resize-none"
               />
             </div>
 
-            <button
+            <PressButton
               type="submit"
-              className="btn-gold w-full sm:w-auto px-7 py-3 text-[13.5px] inline-flex items-center justify-center gap-2"
+              disabled={status === 'sending'}
+              className="btn-mono w-full sm:w-auto px-7 py-3 text-[13.5px] inline-flex items-center justify-center gap-2 focus-visible:ring-2 focus-visible:ring-white disabled:opacity-80"
             >
-              {formSent ? (
-                <>
-                  <Check className="w-4 h-4" />
-                  <span>Brief received</span>
-                </>
-              ) : (
-                <>
-                  <span>Send brief</span>
-                  <Send className="w-3.5 h-3.5" />
-                </>
-              )}
-            </button>
+              <span className="inline-grid items-center justify-items-center">
+                <span className="col-start-1 row-start-1 invisible">Brief received</span>
+                <AnimatePresence mode="popLayout" initial={false}>
+                  <motion.span
+                    key={status}
+                    initial={{ opacity: 0, filter: blur.icon }}
+                    animate={{ opacity: 1, filter: 'blur(0px)' }}
+                    exit={{ opacity: 0, filter: blur.icon, transition: motionTransition.swap }}
+                    transition={motionTransition.swap}
+                    className="col-start-1 row-start-1"
+                  >
+                    {status === 'sent' ? 'Brief received' : status === 'sending' ? 'Sending…' : 'Send brief'}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+              <AnimatePresence mode="popLayout" initial={false}>
+                <motion.span
+                  key={status === 'sent' ? 'ok' : 'send'}
+                  initial={{ opacity: 0, scale: reduce ? 1 : scale.icon, filter: blur.icon }}
+                  animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                  exit={{ opacity: 0, scale: reduce ? 1 : scale.icon, filter: blur.icon, transition: motionTransition.swap }}
+                  transition={motionTransition.swap}
+                  className="flex"
+                >
+                  {status === 'sent' ? <Check className="w-4 h-4" /> : <Send className="w-3.5 h-3.5" />}
+                </motion.span>
+              </AnimatePresence>
+            </PressButton>
           </form>
         </div>
 
-        <div className="mt-16 pt-8 border-t border-[#F5B942]/12 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-[#9C8E75]">
+        <div className="mt-16 pt-8 border-t border-white/12 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12px] text-neutral-500">
           <div className="flex items-center gap-3">
-            <span className="font-display font-semibold tracking-[0.22em] uppercase text-[#FDE68A] text-[11px]">
+            <span className="font-display font-semibold tracking-[0.22em] uppercase text-white text-[11px]">
               Harman Sadhwani
             </span>
             <span>·</span>
@@ -252,14 +313,14 @@ export default function ConnectSection({ onNavigate }: ConnectSectionProps) {
           <div className="flex items-center gap-6">
             {[
               { id: 'hero', label: 'Overview' },
-              { id: 'works', label: 'Spiral Works' },
-              { id: 'stack', label: 'Gyroscope' },
+              { id: 'works', label: 'Works' },
+              { id: 'stack', label: 'Stack' },
               { id: 'honors', label: 'Honors' },
             ].map((link) => (
               <button
                 key={link.id}
                 onClick={() => onNavigate(link.id)}
-                className="hover:text-[#FDE68A] transition-colors"
+                className="hover:text-white transition-colors focus-visible:ring-2 focus-visible:ring-white rounded"
               >
                 {link.label}
               </button>
