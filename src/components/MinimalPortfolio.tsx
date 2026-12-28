@@ -30,11 +30,11 @@ const VIEWS: { id: ViewId; num: string; label: string }[] = [
   { id: 'contact', num: '04', label: 'Contact' },
 ];
 
-const WORK_INTERVAL_MS = 3000;
-const HONOR_INTERVAL_MS = 3000;
-const REEL_FRAME_MS = 78;
-const CENTER_REEL_FRAME_MS = 155;
-const CENTER_HOLD_MS = 1150;
+const WORK_INTERVAL_MS = 3800;
+const HONOR_INTERVAL_MS = 3400;
+const REEL_FRAME_MS = 175;
+const CENTER_REEL_FRAME_MS = 260;
+const CENTER_HOLD_MS = 1900;
 const SCROLL_COOLDOWN_MS = 720;
 
 const COVER_IMAGES = [
@@ -393,7 +393,7 @@ export default function MinimalPortfolio() {
 
   const morphTransition = reduce
     ? { duration: 0 }
-    : { duration: 0.95, ease: ease.inOut };
+    : { duration: 1.25, ease: ease.inOut };
 
   return (
     <div className="relative h-[100svh] w-full overflow-hidden bg-[#000000] text-[#FFFFFF] select-none">
@@ -620,11 +620,11 @@ export default function MinimalPortfolio() {
                         loading="eager"
                         decoding="sync"
                         style={{
-                          opacity: active ? (introPhase === 'reel' ? 0.74 : 0.44) : 0,
-                          transform: active ? 'scale(1.02)' : 'scale(1.08)',
+                          opacity: active ? (introPhase === 'reel' ? 0.78 : 0.42) : 0,
+                          transform: active ? 'scale(1.0)' : 'scale(1.06)',
                           transition: active
-                            ? 'opacity 60ms ease-out, transform 140ms ease-out'
-                            : 'opacity 50ms ease-out',
+                            ? 'opacity 110ms ease-out, transform 240ms cubic-bezier(0.22, 1, 0.36, 1)'
+                            : 'opacity 90ms ease-out',
                           backfaceVisibility: 'hidden',
                         }}
                         className="absolute inset-0 w-full h-full object-cover object-[center_18%] grayscale contrast-[1.18] brightness-[0.72]"
@@ -778,34 +778,41 @@ export default function MinimalPortfolio() {
             </motion.section>
           )}
 
-          {/* 02 WORK — Auto-Looping Exhibition Stage */}
+          {/* 02 WORK — Editorial Exhibition Stage */}
           {view === 'work' && (
             <motion.section
               key="view-work"
-              initial={{ opacity: 0, filter: blur.panel }}
-              animate={{ opacity: 1, filter: 'blur(0px)', transition: { duration: 0.38, ease: ease.out } }}
-              exit={{ opacity: 0, filter: blur.panel, transition: { duration: 0.2, ease: ease.out } }}
-              className="h-full min-h-0 w-full pt-14 md:pl-14 grid grid-cols-1 lg:grid-cols-12"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { duration: 0.35, ease: ease.out } }}
+              exit={{ opacity: 0, transition: { duration: 0.2, ease: ease.out } }}
+              className="h-full min-h-0 w-full pt-14 md:pl-14 grid grid-cols-1 lg:grid-cols-12 bg-[#000000]"
             >
-                <div className="lg:col-span-4 min-h-0 flex flex-col justify-between p-5 sm:p-7 lg:p-8 lg:border-r border-white/12 overflow-y-auto">
-                  <div className="flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.22em] text-neutral-500 shrink-0">
-                    <span>
-                      Work — {String(workIdx + 1).padStart(2, '0')} / {String(flagshipProjects.length).padStart(2, '0')}
+              {/* Left Editorial Index + Active Brief */}
+              <div className="lg:col-span-4 min-h-0 flex flex-col justify-between p-5 sm:p-7 lg:p-8 lg:border-r border-white/12 bg-[#030303] overflow-y-auto">
+                <div className="shrink-0">
+                  <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400">
+                    <span className="inline-flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                      <span>Selected Work</span>
+                      <span className="text-neutral-600 tabular-nums">
+                        {String(workIdx + 1).padStart(2, '0')}/{String(flagshipProjects.length).padStart(2, '0')}
+                      </span>
                     </span>
                     {!reduce && (
                       <button
                         type="button"
                         onClick={() => setWorkPaused((p) => !p)}
-                        className="inline-flex items-center gap-1.5 text-neutral-400 hover:text-white transition-colors"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-white/15 bg-white/[0.03] text-neutral-300 hover:text-white hover:border-white/40 transition-colors"
                         aria-label={workPaused ? 'Resume auto-browse' : 'Pause auto-browse'}
                       >
-                        {workPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+                        {workPaused ? <Play className="w-2.5 h-2.5" /> : <Pause className="w-2.5 h-2.5" />}
                         <span>{workPaused ? 'Play' : 'Loop'}</span>
                       </button>
                     )}
                   </div>
 
-                  <div className="my-3 lg:my-5 divide-y divide-white/10 border-y border-white/10 shrink-0">
+                  {/* Interactive Project List */}
+                  <div className="mt-5 divide-y divide-white/10 border-y border-white/12">
                     {flagshipProjects.map((p, i) => {
                       const active = i === workIdx;
                       return (
@@ -813,28 +820,41 @@ export default function MinimalPortfolio() {
                           key={p.id}
                           type="button"
                           onClick={() => setWorkIdx(i)}
-                          className="relative w-full py-2.5 sm:py-3.5 flex items-center justify-between text-left group focus-visible:outline focus-visible:outline-1 focus-visible:outline-white overflow-hidden"
+                          className={`relative w-full py-3 px-2.5 flex items-center justify-between text-left group transition-colors duration-300 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white overflow-hidden ${
+                            active ? 'bg-white/[0.05]' : 'hover:bg-white/[0.025]'
+                          }`}
                         >
                           {active && (
                             <motion.span
                               layoutId="work-rail"
                               transition={spring.selection}
-                              className="absolute left-0 top-2 bottom-2 w-[2px] bg-white"
+                              className="absolute left-0 top-0 bottom-0 w-[2px] bg-white"
                             />
                           )}
-                          <div className={`flex items-baseline gap-4 transition-transform duration-300 ${active ? 'translate-x-3' : 'group-hover:translate-x-1.5'}`}>
-                            <span className="font-mono text-[10px] text-neutral-600 tabular-nums">
+                          <div className={`min-w-0 flex items-center gap-3.5 transition-transform duration-300 ${active ? 'translate-x-1.5' : 'group-hover:translate-x-1'}`}>
+                            <span className={`font-mono text-[10px] tabular-nums shrink-0 ${active ? 'text-white' : 'text-neutral-600'}`}>
                               {String(i + 1).padStart(2, '0')}
                             </span>
-                            <span
-                              className={`font-display text-[19px] sm:text-[22px] tracking-[-0.025em] transition-colors ${
-                                active ? 'text-white font-medium' : 'text-neutral-600 group-hover:text-neutral-300'
-                              }`}
-                            >
-                              {p.name}
-                            </span>
+                            <div className="min-w-0">
+                              <span
+                                className={`block font-display text-[18px] sm:text-[20px] leading-tight tracking-[-0.025em] truncate transition-colors ${
+                                  active ? 'text-white font-medium' : 'text-neutral-400 group-hover:text-neutral-100'
+                                }`}
+                              >
+                                {p.name}
+                              </span>
+                              <span className={`block font-mono text-[9.5px] uppercase tracking-[0.16em] mt-0.5 truncate transition-colors ${active ? 'text-neutral-400' : 'text-neutral-600'}`}>
+                                {p.category} · {p.year}
+                              </span>
+                            </div>
                           </div>
-                          {active && <ArrowRight className="w-3.5 h-3.5 text-white shrink-0" />}
+                          <ArrowRight
+                            className={`w-3.5 h-3.5 shrink-0 ml-2 transition-all duration-300 ${
+                              active
+                                ? 'text-white translate-x-0 opacity-100'
+                                : 'text-neutral-500 -translate-x-1 opacity-0 group-hover:opacity-60 group-hover:translate-x-0'
+                            }`}
+                          />
 
                           {/* Live auto-advance progress underline */}
                           {active && !workPaused && !detailProject && !reduce && (
@@ -843,65 +863,127 @@ export default function MinimalPortfolio() {
                               initial={{ scaleX: 0 }}
                               animate={{ scaleX: 1 }}
                               transition={{ duration: WORK_INTERVAL_MS / 1000, ease: 'linear' }}
-                              className="absolute left-0 right-0 bottom-0 h-[1px] bg-white origin-left"
+                              className="absolute left-0 right-0 bottom-0 h-[1.5px] bg-white origin-left"
                             />
                           )}
                         </button>
                       );
                     })}
                   </div>
-
-                  <div className="flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.18em] text-neutral-500">
-                    <button
-                      type="button"
-                      onClick={() => stepWork(-1)}
-                      className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
-                    >
-                      <ArrowLeft className="w-3.5 h-3.5" />
-                      <span>Prev</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => stepWork(1)}
-                      className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
-                    >
-                      <span>Next</span>
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
                 </div>
 
-                <div className="lg:col-span-8 flex flex-col min-h-0">
+                {/* Active Project Brief Deck */}
+                <div className="mt-5 pt-4 hidden lg:block shrink-0">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={project.id}
+                      initial={{ opacity: 0, y: reduce ? 0 : 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: reduce ? 0 : -6, transition: { duration: 0.14 } }}
+                      transition={motionTransition.reveal}
+                      className="space-y-3"
+                    >
+                      <div className="inline-flex items-center px-2.5 py-1 border border-white/15 bg-white/[0.04] font-mono text-[9.5px] uppercase tracking-[0.18em] text-neutral-200">
+                        {project.outcome}
+                      </div>
+                      <p className="text-[13px] leading-relaxed text-neutral-400 line-clamp-3">
+                        {project.description}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        {project.technologies.slice(0, 4).map((tech) => (
+                          <span
+                            key={tech}
+                            className="px-2 py-0.5 border border-white/10 bg-[#0c0c0c] font-mono text-[9.5px] tracking-[0.08em] text-neutral-400"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
+
+                <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-400 shrink-0">
                   <button
                     type="button"
-                    onClick={() => setDetailProject(project)}
-                    aria-label={`Open ${project.name} details`}
-                    className="group relative flex-1 min-h-[200px] w-full bg-[#050505] p-3 sm:p-6 flex items-center justify-center overflow-hidden cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-white"
+                    onClick={() => stepWork(-1)}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 border border-white/15 hover:border-white/50 hover:text-white transition-colors"
                   >
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={project.id}
-                        initial={
-                          reduce
-                            ? { opacity: 0 }
-                            : { opacity: 0.4, clipPath: 'inset(100% 0 0 0)' }
-                        }
-                        animate={{
-                          opacity: 1,
-                          clipPath: 'inset(0% 0 0 0)',
-                          transition: shutterTransition,
-                        }}
-                        exit={
-                          reduce
-                            ? { opacity: 0, transition: { duration: 0.08 } }
-                            : {
-                                opacity: 0.2,
-                                clipPath: 'inset(0 0 100% 0)',
-                                transition: { duration: 0.1, ease: ease.out },
-                              }
-                        }
-                        className="w-full h-full flex items-center justify-center"
-                      >
+                    <ArrowLeft className="w-3 h-3" />
+                    <span>Prev</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => stepWork(1)}
+                    className="inline-flex items-center gap-2 px-3 py-1.5 border border-white/15 hover:border-white/50 hover:text-white transition-colors"
+                  >
+                    <span>Next</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Cinema Gallery Stage */}
+              <div className="lg:col-span-8 flex flex-col min-h-0 relative overflow-hidden">
+                <button
+                  type="button"
+                  onClick={() => setDetailProject(project)}
+                  aria-label={`Open ${project.name} details`}
+                  className="group relative flex-1 min-h-[220px] w-full bg-[#060606] p-5 sm:p-8 lg:p-10 flex items-center justify-center overflow-hidden cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-white"
+                >
+                  {/* Ambient atmospheric backdrop from active project image */}
+                  <img
+                    src={project.image}
+                    alt=""
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 w-full h-full object-cover scale-110 blur-3xl opacity-[0.18] transition-opacity duration-700"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.2)_0%,rgba(0,0,0,0.82)_100%)]"
+                  />
+
+                  {/* Architectural Corner Hairlines */}
+                  <span aria-hidden="true" className="pointer-events-none absolute top-4 left-4 w-5 h-5 border-t border-l border-white/30" />
+                  <span aria-hidden="true" className="pointer-events-none absolute top-4 right-4 w-5 h-5 border-t border-r border-white/30" />
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-4 left-4 w-5 h-5 border-b border-l border-white/30" />
+                  <span aria-hidden="true" className="pointer-events-none absolute bottom-4 right-4 w-5 h-5 border-b border-r border-white/30" />
+
+                  {/* Top Stage Labels */}
+                  <div className="pointer-events-none absolute top-5 left-11 right-11 z-10 flex items-center justify-between font-mono text-[9.5px] uppercase tracking-[0.2em] text-neutral-400">
+                    <span>Plate {String(workIdx + 1).padStart(2, '0')} · {project.year}</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-black/60 border border-white/15 text-neutral-200 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                      <span>Inspect</span>
+                      <ArrowUpRight className="w-2.5 h-2.5" />
+                    </span>
+                  </div>
+
+                  {/* Framed Media Plate */}
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={project.id}
+                      initial={
+                        reduce
+                          ? { opacity: 0 }
+                          : { opacity: 0.35, clipPath: 'inset(100% 0 0 0)' }
+                      }
+                      animate={{
+                        opacity: 1,
+                        clipPath: 'inset(0% 0 0 0)',
+                        transition: shutterTransition,
+                      }}
+                      exit={
+                        reduce
+                          ? { opacity: 0, transition: { duration: 0.08 } }
+                          : {
+                              opacity: 0.2,
+                              clipPath: 'inset(0 0 100% 0)',
+                              transition: { duration: 0.14, ease: ease.out },
+                            }
+                      }
+                      className="relative z-[1] w-full h-full max-w-4xl flex items-center justify-center"
+                    >
+                      <div className="relative w-full h-full max-h-[64svh] flex items-center justify-center border border-white/15 bg-black/70 shadow-[0_28px_80px_rgba(0,0,0,0.85)] overflow-hidden p-1.5 sm:p-2">
                         {project.video ? (
                           <video
                             src={project.video}
@@ -910,75 +992,92 @@ export default function MinimalPortfolio() {
                             loop
                             muted
                             playsInline
-                            className="max-w-full max-h-full w-full h-full object-contain grayscale contrast-[1.08] transition-[filter,transform] duration-500 [@media(hover:hover)_and_(pointer:fine)]:group-hover:grayscale-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.02]"
+                            className="max-w-full max-h-full w-full h-full object-contain transition-[filter,transform] duration-500 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.015]"
                           />
                         ) : (
                           <img
                             src={project.image}
                             alt={project.name}
-                            className="max-w-full max-h-full w-full h-full object-contain grayscale contrast-[1.08] transition-[filter,transform] duration-500 [@media(hover:hover)_and_(pointer:fine)]:group-hover:grayscale-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.02]"
+                            className="max-w-full max-h-full w-full h-full object-contain transition-[filter,transform] duration-500 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.015]"
                           />
                         )}
-                      </motion.div>
-                    </AnimatePresence>
-                  </button>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
+                </button>
 
-                  <div className="h-16 shrink-0 border-t border-white/12 px-6 sm:px-8 flex items-center justify-between gap-4 bg-[#000000]">
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={project.id}
-                        initial={{ opacity: 0, filter: blur.icon, y: reduce ? 0 : 4 }}
-                        animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
-                        exit={{ opacity: 0, filter: blur.icon, transition: motionTransition.swap }}
-                        transition={motionTransition.reveal}
-                        className="min-w-0"
-                      >
-                        <span className="font-editorial italic text-[20px] text-white truncate block">
+                {/* Elevated Exhibition Footer Bar */}
+                <div className="shrink-0 border-t border-white/12 px-5 sm:px-8 py-4 flex items-center justify-between gap-4 bg-[#030303]">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={project.id}
+                      initial={{ opacity: 0, y: reduce ? 0 : 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                      transition={motionTransition.reveal}
+                      className="min-w-0"
+                    >
+                      <div className="flex items-baseline gap-3 min-w-0">
+                        <span className="font-display text-[17px] sm:text-[19px] font-medium tracking-[-0.02em] text-white shrink-0">
+                          {project.name}
+                        </span>
+                        <span className="font-editorial italic text-[19px] sm:text-[21px] text-neutral-400 truncate">
                           {project.tagline}
                         </span>
-                      </motion.div>
-                    </AnimatePresence>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
 
-                    <div className="flex items-center gap-6 font-mono text-[10.5px] uppercase tracking-[0.2em] shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => setDetailProject(project)}
-                        className="text-neutral-400 hover:text-white transition-colors"
+                  <div className="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setDetailProject(project)}
+                      className="px-3.5 py-2 border border-white/20 text-neutral-200 hover:border-white hover:text-white transition-colors"
+                    >
+                      Details
+                    </button>
+                    {(project.demo || project.github) && (
+                      <a
+                        href={project.demo || project.github}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="px-4 py-2 bg-white text-black font-semibold inline-flex items-center gap-1.5 hover:bg-neutral-200 transition-colors"
                       >
-                        Details
-                      </button>
-                      {(project.demo || project.github) && (
-                        <a
-                          href={project.demo || project.github}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-white inline-flex items-center gap-1 border-b border-white/40 hover:border-white pb-0.5 transition-colors"
-                        >
-                          <span>Open</span>
-                          <ArrowUpRight className="w-3 h-3" />
-                        </a>
-                      )}
-                    </div>
+                        <span>Open</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </a>
+                    )}
                   </div>
                 </div>
-              </motion.section>
-            )}
+              </div>
+            </motion.section>
+          )}
 
-            {/* 03 HONORS — Interactive Certificate Collage + Single Active Showcase */}
+            {/* 03 HONORS — Gallery Collage Wall + Framed Evidence Showcase */}
             {view === 'honors' && (
               <motion.section
                 key="view-honors"
-                initial={{ opacity: 0, filter: blur.panel }}
-                animate={{ opacity: 1, filter: 'blur(0px)', transition: { duration: 0.38, ease: ease.out } }}
-                exit={{ opacity: 0, filter: blur.panel, transition: { duration: 0.2, ease: ease.out } }}
-                className="h-full w-full pt-14 md:pl-14 grid grid-cols-1 lg:grid-cols-12 min-h-0"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: { duration: 0.35, ease: ease.out } }}
+                exit={{ opacity: 0, transition: { duration: 0.2, ease: ease.out } }}
+                className="h-full w-full pt-14 md:pl-14 grid grid-cols-1 lg:grid-cols-12 min-h-0 bg-[#000000]"
               >
-                {/* Left: All Certificates Collage (click any tile to display it & continue auto-loop) */}
+                {/* Left: All 15 Certificates Gallery Wall (click any tile to display it & continue auto-loop) */}
                 <div
-                  className="order-2 lg:order-1 lg:col-span-6 h-[220px] sm:h-[260px] lg:h-full min-h-0 lg:border-r border-t lg:border-t-0 border-white/12 bg-[#000000] p-[2px] overflow-hidden"
+                  className="order-2 lg:order-1 lg:col-span-6 h-[240px] sm:h-[280px] lg:h-full min-h-0 flex flex-col lg:border-r border-t lg:border-t-0 border-white/12 bg-[#020202] overflow-hidden"
                   aria-label="Certificates collage"
                 >
-                  <div className="h-full w-full grid grid-cols-5 lg:grid-cols-3 lg:grid-rows-5 gap-[2px] auto-rows-[minmax(0,1fr)]">
+                  <div className="shrink-0 px-4 py-2.5 border-b border-white/10 flex items-center justify-between font-mono text-[9.5px] uppercase tracking-[0.2em] text-neutral-400">
+                    <span className="inline-flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                      <span>Archive Wall · {achievementsList.length} Credentials</span>
+                    </span>
+                    <span className="text-neutral-500 hidden sm:inline truncate ml-3">
+                      {honor.group}
+                    </span>
+                  </div>
+
+                  <div className="flex-1 min-h-0 p-[3px] grid grid-cols-5 lg:grid-cols-3 lg:grid-rows-5 gap-[3px] auto-rows-[minmax(0,1fr)]">
                     {achievementsList.map((cert, i) => {
                       const active = i === honorIdx;
                       return (
@@ -988,7 +1087,7 @@ export default function MinimalPortfolio() {
                           onClick={() => setHonorIdx(i)}
                           aria-label={`View certificate ${String(i + 1).padStart(2, '0')}: ${cert.title}`}
                           aria-pressed={active}
-                          className="group relative h-full w-full overflow-hidden bg-[#0a0a0a] cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-white focus-visible:z-10 hover:z-10"
+                          className="group relative h-full w-full overflow-hidden bg-[#0c0c0c] cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-white focus-visible:z-10 hover:z-10"
                         >
                           <img
                             src={cert.certificateRef}
@@ -996,27 +1095,35 @@ export default function MinimalPortfolio() {
                             loading="eager"
                             className={`w-full h-full object-cover transition-[filter,transform,opacity] duration-500 ${
                               active
-                                ? 'grayscale-0 contrast-[1.06] brightness-100 scale-[1.02]'
-                                : 'grayscale contrast-[1.12] brightness-[0.46] [@media(hover:hover)_and_(pointer:fine)]:group-hover:grayscale-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:brightness-90 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.04]'
+                                ? 'grayscale-0 contrast-[1.06] brightness-100 scale-[1.03]'
+                                : 'grayscale contrast-[1.12] brightness-[0.42] [@media(hover:hover)_and_(pointer:fine)]:group-hover:grayscale-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:brightness-95 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.05]'
                             }`}
                           />
                           <span
                             aria-hidden="true"
-                            className={`pointer-events-none absolute inset-0 border transition-colors duration-300 ${
+                            className={`pointer-events-none absolute inset-0 transition-all duration-300 ${
                               active
-                                ? 'border-white'
-                                : 'border-white/0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-white/60'
+                                ? 'border-2 border-white shadow-[inset_0_0_24px_rgba(255,255,255,0.12)]'
+                                : 'border border-white/10 [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-white/70'
                             }`}
                           />
+                          {/* Bottom gradient caption on hover / active */}
                           <span
                             aria-hidden="true"
-                            className={`pointer-events-none absolute bottom-1.5 left-1.5 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.14em] tabular-nums transition-opacity duration-300 ${
+                            className={`pointer-events-none absolute inset-x-0 bottom-0 px-2 py-1.5 bg-gradient-to-t from-black/90 via-black/60 to-transparent flex items-center justify-between gap-1.5 transition-opacity duration-300 ${
                               active
-                                ? 'bg-white text-black opacity-100'
-                                : 'bg-black/75 text-white opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100'
+                                ? 'opacity-100'
+                                : 'opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100'
                             }`}
                           >
-                            {String(i + 1).padStart(2, '0')}
+                            <span className={`px-1.5 py-0.5 font-mono text-[9px] tracking-[0.12em] tabular-nums shrink-0 ${
+                              active ? 'bg-white text-black font-semibold' : 'bg-black/80 text-white border border-white/25'
+                            }`}>
+                              {String(i + 1).padStart(2, '0')}
+                            </span>
+                            <span className="hidden xl:block font-mono text-[8.5px] uppercase tracking-[0.12em] text-neutral-200 truncate">
+                              {cert.badgeLabel}
+                            </span>
                           </span>
                         </button>
                       );
@@ -1024,19 +1131,30 @@ export default function MinimalPortfolio() {
                   </div>
                 </div>
 
-                {/* Right: Single Active Certificate + Odometer & Controls */}
-                <div className="order-1 lg:order-2 lg:col-span-6 flex flex-col justify-between p-5 sm:p-8 lg:p-10 bg-[#060606] min-h-0 flex-1">
-                  <div className="flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.22em] text-neutral-500 shrink-0">
-                    <span>Evidence</span>
-                    <div className="flex items-center gap-5">
+                {/* Right: Framed Single Active Certificate + Odometer & Controls */}
+                <div className="order-1 lg:order-2 lg:col-span-6 relative flex flex-col justify-between p-5 sm:p-7 lg:p-9 bg-[#060606] min-h-0 flex-1 overflow-hidden">
+                  {/* Subtle ambient radial matte glow behind active certificate */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_60%_at_50%_46%,rgba(255,255,255,0.06)_0%,rgba(0,0,0,0)_72%)]"
+                  />
+
+                  <div className="relative z-10 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-400 shrink-0">
+                    <span className="inline-flex items-center gap-2.5">
+                      <span>Evidence</span>
+                      <span className="px-2 py-0.5 border border-white/15 bg-white/[0.04] text-[9px] text-neutral-200">
+                        {honor.category}
+                      </span>
+                    </span>
+                    <div className="flex items-center gap-2.5">
                       {!reduce && (
                         <button
                           type="button"
                           onClick={() => setHonorPaused((p) => !p)}
-                          className="inline-flex items-center gap-1.5 text-neutral-400 hover:text-white transition-colors"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-white/15 bg-white/[0.03] text-neutral-300 hover:text-white hover:border-white/40 transition-colors"
                           aria-label={honorPaused ? 'Resume auto-browse' : 'Pause auto-browse'}
                         >
-                          {honorPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+                          {honorPaused ? <Play className="w-2.5 h-2.5" /> : <Pause className="w-2.5 h-2.5" />}
                           <span>{honorPaused ? 'Play' : 'Loop'}</span>
                         </button>
                       )}
@@ -1044,7 +1162,7 @@ export default function MinimalPortfolio() {
                         href={honor.certificateRef}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-white hover:opacity-75 transition-opacity inline-flex items-center gap-1"
+                        className="px-3 py-1 bg-white text-black font-semibold hover:bg-neutral-200 transition-colors inline-flex items-center gap-1"
                       >
                         <span>Full</span>
                         <ArrowUpRight className="w-3 h-3" />
@@ -1052,13 +1170,22 @@ export default function MinimalPortfolio() {
                     </div>
                   </div>
 
-                  {/* Featured Single Certificate Plate */}
-                  <div className="relative flex-1 min-h-0 my-4 sm:my-6 flex items-center justify-center">
+                  {/* Framed Featured Certificate Plate (full color to show seals & signatures authentically) */}
+                  <a
+                    href={honor.certificateRef}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Open full resolution certificate: ${honor.title}`}
+                    className="group relative z-10 flex-1 min-h-0 my-4 sm:my-5 flex items-center justify-center p-4 sm:p-6 cursor-zoom-in"
+                  >
+                    <span aria-hidden="true" className="pointer-events-none absolute top-1 left-1 w-4 h-4 border-t border-l border-white/30" />
+                    <span aria-hidden="true" className="pointer-events-none absolute top-1 right-1 w-4 h-4 border-t border-r border-white/30" />
+                    <span aria-hidden="true" className="pointer-events-none absolute bottom-1 left-1 w-4 h-4 border-b border-l border-white/30" />
+                    <span aria-hidden="true" className="pointer-events-none absolute bottom-1 right-1 w-4 h-4 border-b border-r border-white/30" />
+
                     <AnimatePresence mode="wait">
-                      <motion.img
+                      <motion.div
                         key={honor.id}
-                        src={honor.certificateRef}
-                        alt={honor.title}
                         initial={
                           reduce
                             ? { opacity: 0 }
@@ -1075,59 +1202,68 @@ export default function MinimalPortfolio() {
                             : {
                                 opacity: 0.2,
                                 clipPath: 'inset(0 0 0 100%)',
-                                transition: { duration: 0.1, ease: ease.out },
+                                transition: { duration: 0.12, ease: ease.out },
                               }
                         }
-                        className="max-w-full max-h-full object-contain grayscale contrast-[1.08]"
-                      />
+                        className="relative max-w-full max-h-full p-2 bg-[#111111] border border-white/20 shadow-[0_26px_70px_rgba(0,0,0,0.85)] flex items-center justify-center"
+                      >
+                        <img
+                          src={honor.certificateRef}
+                          alt={honor.title}
+                          className="max-w-full max-h-[52svh] lg:max-h-[50svh] object-contain transition-transform duration-500 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.015]"
+                        />
+                      </motion.div>
                     </AnimatePresence>
-                  </div>
+                  </a>
 
-                  {/* Bottom Odometer, Progress Line, Title & Prev/Next */}
-                  <div className="shrink-0">
+                  {/* Bottom Odometer, Progress Line, Title & Controls */}
+                  <div className="relative z-10 shrink-0 pt-3 border-t border-white/10">
                     <div className="flex items-end justify-between gap-4">
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex items-baseline gap-3">
                         <div className="flex items-baseline gap-2 overflow-hidden">
                           <AnimatePresence mode="wait">
                             <motion.span
                               key={honorIdx}
-                              initial={{ opacity: 0, y: reduce ? 0 : 18, filter: blur.icon }}
-                              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                              exit={{ opacity: 0, y: reduce ? 0 : -18, filter: blur.icon, transition: motionTransition.swap }}
+                              initial={{ opacity: 0, y: reduce ? 0 : 18 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              exit={{ opacity: 0, y: reduce ? 0 : -18, transition: { duration: 0.12 } }}
                               transition={spring.slide}
-                              className="font-display font-light text-[clamp(2.8rem,5.5vw,4.6rem)] leading-none tracking-[-0.05em] text-white tabular-nums"
+                              className="font-display font-light text-[clamp(2.5rem,4.8vw,4.1rem)] leading-none tracking-[-0.05em] text-white tabular-nums"
                             >
                               {String(honorIdx + 1).padStart(2, '0')}
                             </motion.span>
                           </AnimatePresence>
-                          <span className="font-mono text-[13px] text-neutral-600 tabular-nums">
+                          <span className="font-mono text-[12px] text-neutral-500 tabular-nums">
                             / {achievementsList.length}
                           </span>
                         </div>
+                        <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.16em] text-neutral-500 truncate">
+                          {honor.dateOrContext}
+                        </span>
                       </div>
 
-                      <div className="flex items-center gap-5 font-mono text-[10.5px] uppercase tracking-[0.18em] text-neutral-400 shrink-0 pb-1">
+                      <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-400 shrink-0 pb-1">
                         <button
                           type="button"
                           onClick={() => stepHonor(-1)}
-                          className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-white/15 hover:border-white/50 hover:text-white transition-colors"
                         >
-                          <ArrowLeft className="w-3.5 h-3.5" />
+                          <ArrowLeft className="w-3 h-3" />
                           <span>Prev</span>
                         </button>
                         <button
                           type="button"
                           onClick={() => stepHonor(1)}
-                          className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-white/15 hover:border-white/50 hover:text-white transition-colors"
                         >
                           <span>Next</span>
-                          <ArrowRight className="w-3.5 h-3.5" />
+                          <ArrowRight className="w-3 h-3" />
                         </button>
                       </div>
                     </div>
 
                     {/* Live auto-browse progress line */}
-                    <div className="mt-3 h-[1px] w-full bg-white/12 overflow-hidden">
+                    <div className="mt-3 h-[1.5px] w-full bg-white/12 overflow-hidden">
                       {!honorPaused && !reduce && (
                         <motion.div
                           key={`hprog-${honorIdx}`}
@@ -1142,18 +1278,23 @@ export default function MinimalPortfolio() {
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={honor.id}
-                        initial={{ opacity: 0, filter: blur.icon, y: reduce ? 0 : 6 }}
-                        animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
-                        exit={{ opacity: 0, filter: blur.icon, transition: motionTransition.swap }}
+                        initial={{ opacity: 0, y: reduce ? 0 : 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, transition: { duration: 0.12 } }}
                         transition={motionTransition.reveal}
-                        className="mt-3.5 min-w-0"
+                        className="mt-3 min-w-0 flex items-start justify-between gap-4"
                       >
-                        <h2 className="font-display text-[17px] sm:text-[20px] font-medium tracking-[-0.02em] text-white leading-snug truncate">
-                          {honor.title}
-                        </h2>
-                        <p className="font-editorial italic text-[17px] text-neutral-400 truncate">
-                          {honor.result}
-                        </p>
+                        <div className="min-w-0">
+                          <h2 className="font-display text-[17px] sm:text-[19px] font-medium tracking-[-0.02em] text-white leading-snug truncate">
+                            {honor.title}
+                          </h2>
+                          <p className="font-editorial italic text-[17px] sm:text-[18px] text-neutral-400 truncate">
+                            {honor.result}
+                          </p>
+                        </div>
+                        <span className="hidden sm:inline-flex shrink-0 px-2.5 py-1 border border-white/15 bg-white/[0.04] font-mono text-[9px] uppercase tracking-[0.16em] text-neutral-300 mt-0.5">
+                          {honor.highlight}
+                        </span>
                       </motion.div>
                     </AnimatePresence>
                   </div>
