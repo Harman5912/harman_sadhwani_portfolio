@@ -66,7 +66,7 @@ export const studioData = {
       'Operating at the intersection of real-time 3D graphics, multi-agent LLM orchestration, and distributed cloud infrastructure — turning ambitious concepts into production software.',
     status: 'Available for Flagship Engineering & AI Architecture',
     location: 'India · Global Remote',
-    portrait: '/portrait.jpg',
+    portrait: '/portrait.png',
     dossierUrl: '/dossier.pdf',
     portfolioUrl: '/portfolio.pdf',
     stats: [
@@ -709,6 +709,19 @@ export const achievementsList: AchievementItem[] = [
     badgeLabel: 'Open Source',
     certificateRef: '/c14.jpg',
     group: 'Open Source Contributions',
+  },
+  {
+    id: 'iit-kanpur-udghosh-2026-agentic-ai',
+    title: "IIT Kanpur · Udghosh'26 × World Technocon — Agentic AI",
+    result: 'Certificate of Excellence · Guest Speaker',
+    dateOrContext: '15 Oct 2026 · IIT Kanpur',
+    category: 'Conference',
+    highlight: 'Guest Speaker at IIT Kanpur',
+    description:
+      "Certificate of Excellence recognizing outstanding contribution as Guest Speaker on Agentic AI at Indian Institute of Technology, Kanpur on October 15, 2026, organized by World Technocon in association with Udghosh'26, IIT Kanpur.",
+    badgeLabel: 'Speaker',
+    certificateRef: '/c15.png',
+    group: 'Institutional Recognition',
   },
 ];
 

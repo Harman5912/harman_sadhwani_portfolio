@@ -21,6 +21,7 @@ import { blur, ease, motionTransition, scale, spring } from '../lib/animateToken
 import { PressButton } from './animate/Primitives';
 
 type ViewId = 'index' | 'work' | 'honors' | 'contact';
+type IntroPhase = 'reel' | 'center' | 'settled';
 
 const VIEWS: { id: ViewId; num: string; label: string }[] = [
   { id: 'index', num: '01', label: 'Index' },
@@ -31,10 +32,12 @@ const VIEWS: { id: ViewId; num: string; label: string }[] = [
 
 const WORK_INTERVAL_MS = 3000;
 const HONOR_INTERVAL_MS = 3000;
-const INDEX_FLASH_MS = 160;
+const REEL_FRAME_MS = 78;
+const CENTER_REEL_FRAME_MS = 155;
+const CENTER_HOLD_MS = 1150;
 const SCROLL_COOLDOWN_MS = 720;
 
-const INDEX_FLASH_IMAGES = [
+const COVER_IMAGES = [
   '/pot1.jpeg',
   '/pot2.jpeg',
   '/pot3.jpeg',
@@ -52,12 +55,71 @@ const INDEX_FLASH_IMAGES = [
   '/pot15.jpg',
 ];
 
+const SECOND_BURST_ORDER = [12, 13, 14, 2, 7, 10, 4, 9, 13, 14];
+
+const COLLAGE_TILE_COUNT = 40; // Divides evenly across 4 (mobile), 5 (tablet), and 8 (desktop) columns
+
+// Deterministic tile sequence avoiding immediate horizontal/vertical duplicates across 4, 5, and 8 col layouts
+const COLLAGE_TILES = (() => {
+  const result: { id: number; srcIdx: number; src: string; tone: number; delay: number }[] = [];
+  const total = COVER_IMAGES.length;
+
+  for (let i = 0; i < COLLAGE_TILE_COUNT; i++) {
+    const forbidden = new Set<number>();
+    for (const cols of [4, 5, 8]) {
+      if (i % cols !== 0) forbidden.add(result[i - 1]?.srcIdx);
+      if (i >= cols) forbidden.add(result[i - cols]?.srcIdx);
+    }
+    const row = Math.floor(i / 8);
+    const col = i % 8;
+    let candidate = (i * 7 + row * 4 + row * row * 2) % total;
+    for (let step = 0; step < total; step++) {
+      const next = (candidate + step) % total;
+      if (!forbidden.has(next)) {
+        candidate = next;
+        break;
+      }
+    }
+    result.push({
+      id: i,
+      srcIdx: candidate,
+      src: COVER_IMAGES[candidate],
+      tone: 0.42 + ((i * 7 + row * 3) % 5) * 0.055,
+      delay: Math.min(0.45, (row + col) * 0.032),
+    });
+  }
+
+  return result;
+})();
+
+const REEL_TOTAL_DURATION_MS = COVER_IMAGES.length * REEL_FRAME_MS + CENTER_HOLD_MS;
+
+function useIsDesktop() {
+  const [isDesktop, setIsDesktop] = useState(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 768px)').matches : true
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)');
+    const update = () => setIsDesktop(mq.matches);
+    update();
+    mq.addEventListener('change', update);
+    return () => mq.removeEventListener('change', update);
+  }, []);
+  return isDesktop;
+}
+
 export default function MinimalPortfolio() {
   const { brand, contact } = studioData;
   const reduce = useReducedMotion();
+  const isDesktop = useIsDesktop();
 
   const [view, setView] = useState<ViewId>('index');
-  const [indexFlashIdx, setIndexFlashIdx] = useState(0);
+  const [introPhase, setIntroPhase] = useState<IntroPhase>(() => (reduce ? 'settled' : 'reel'));
+  const [assetsReady, setAssetsReady] = useState(false);
+  const [reelMounted, setReelMounted] = useState(() => !reduce);
+  const [reelFrameIdx, setReelFrameIdx] = useState(0);
+  const [reelStep, setReelStep] = useState(0);
+  const [expandedCollageIdx, setExpandedCollageIdx] = useState<number | null>(null);
   const [workIdx, setWorkIdx] = useState(0);
   const [workPaused, setWorkPaused] = useState(false);
   const [honorIdx, setHonorIdx] = useState(0);
@@ -68,17 +130,116 @@ export default function MinimalPortfolio() {
   const scrollLockRef = useRef(false);
   const touchStartYRef = useRef<number | null>(null);
 
+  const isSettled = introPhase === 'settled';
+  const showNavChrome = isSettled || view !== 'index';
   const project = flagshipProjects[workIdx];
   const honor = achievementsList[honorIdx];
 
-  const stepView = useCallback((delta: number) => {
-    setDetailProject(null);
-    setView((curr) => {
-      const idx = VIEWS.findIndex((v) => v.id === curr);
-      const next = Math.max(0, Math.min(VIEWS.length - 1, idx + delta));
-      return VIEWS[next].id;
-    });
-  }, []);
+  // Immediately settle if reduced motion preference is enabled
+  useEffect(() => {
+    if (reduce) {
+      setIntroPhase('settled');
+      setReelMounted(false);
+    }
+  }, [reduce]);
+
+  // Preload & pre-decode portrait + reel frames so the intro starts crisp with zero blank flashes
+  useEffect(() => {
+    if (reduce || assetsReady) return;
+    let done = false;
+    const finish = () => {
+      if (!done) {
+        done = true;
+        setAssetsReady(true);
+      }
+    };
+    const fallback = window.setTimeout(finish, 900);
+    const urls = [brand.portrait, ...COVER_IMAGES];
+    Promise.all(
+      urls.map((src) => {
+        const img = new Image();
+        img.src = src;
+        return typeof img.decode === 'function' ? img.decode().catch(() => undefined) : Promise.resolve();
+      })
+    ).then(finish);
+    return () => {
+      done = true;
+      window.clearTimeout(fallback);
+    };
+  }, [assetsReady, brand.portrait, reduce]);
+
+  // Unmount the full-bleed reel layers after fade-out to release GPU memory for the interactive collage
+  useEffect(() => {
+    if (!isSettled || !reelMounted) return;
+    const t = window.setTimeout(() => setReelMounted(false), 900);
+    return () => window.clearTimeout(t);
+  }, [isSettled, reelMounted]);
+
+  // Continuous cover-to-Index intro sequence: reel (pot1–pot15) -> center (portrait + name) -> settled (split + collage + nav upward)
+  useEffect(() => {
+    if (reduce || introPhase === 'settled' || !assetsReady) return;
+
+    if (introPhase === 'reel') {
+      let step = 0;
+      setReelFrameIdx(0);
+      setReelStep(0);
+      const id = window.setInterval(() => {
+        step += 1;
+        if (step >= COVER_IMAGES.length) {
+          window.clearInterval(id);
+          setIntroPhase('center');
+          return;
+        }
+        setReelFrameIdx(step);
+        setReelStep(step);
+      }, REEL_FRAME_MS);
+      return () => window.clearInterval(id);
+    }
+
+    if (introPhase === 'center') {
+      let burstIdx = 0;
+      setReelFrameIdx(SECOND_BURST_ORDER[0]);
+      setReelStep(COVER_IMAGES.length);
+      const reelId = window.setInterval(() => {
+        burstIdx += 1;
+        const nextIdx = SECOND_BURST_ORDER[burstIdx % SECOND_BURST_ORDER.length];
+        setReelFrameIdx(nextIdx);
+        setReelStep(COVER_IMAGES.length + burstIdx);
+      }, CENTER_REEL_FRAME_MS);
+
+      const settleTimer = window.setTimeout(() => {
+        window.clearInterval(reelId);
+        setIntroPhase('settled');
+      }, CENTER_HOLD_MS);
+
+      return () => {
+        window.clearInterval(reelId);
+        window.clearTimeout(settleTimer);
+      };
+    }
+  }, [assetsReady, introPhase, reduce]);
+
+  const stepView = useCallback(
+    (delta: number) => {
+      if (!isSettled) return;
+      setDetailProject(null);
+      setExpandedCollageIdx(null);
+      setView((curr) => {
+        const idx = VIEWS.findIndex((v) => v.id === curr);
+        const next = Math.max(0, Math.min(VIEWS.length - 1, idx + delta));
+        return VIEWS[next].id;
+      });
+    },
+    [isSettled]
+  );
+
+  const stepCollage = useCallback(
+    (delta: number) =>
+      setExpandedCollageIdx((i) =>
+        i === null ? null : (i + delta + COVER_IMAGES.length) % COVER_IMAGES.length
+      ),
+    []
+  );
 
   const stepWork = useCallback(
     (delta: number) =>
@@ -94,8 +255,9 @@ export default function MinimalPortfolio() {
 
   // Smooth scroll-to-next-page (mouse wheel & trackpad with cooldown so one gesture = one page)
   useEffect(() => {
+    const blocked = Boolean(detailProject) || expandedCollageIdx !== null || !isSettled;
     const onWheel = (e: WheelEvent) => {
-      if (detailProject) return;
+      if (blocked) return;
       if (Math.abs(e.deltaY) < 24 || scrollLockRef.current) return;
       scrollLockRef.current = true;
       stepView(e.deltaY > 0 ? 1 : -1);
@@ -109,7 +271,7 @@ export default function MinimalPortfolio() {
     };
 
     const onTouchEnd = (e: TouchEvent) => {
-      if (detailProject || touchStartYRef.current === null || scrollLockRef.current) return;
+      if (blocked || touchStartYRef.current === null || scrollLockRef.current) return;
       const endY = e.changedTouches[0]?.clientY ?? touchStartYRef.current;
       const diff = touchStartYRef.current - endY;
       touchStartYRef.current = null;
@@ -129,18 +291,7 @@ export default function MinimalPortfolio() {
       window.removeEventListener('touchstart', onTouchStart);
       window.removeEventListener('touchend', onTouchEnd);
     };
-  }, [detailProject, stepView]);
-
-  // Continuous cover-style flashing monochrome reel behind INDEX
-  useEffect(() => {
-    if (view !== 'index' || reduce) return;
-    const id = window.setInterval(() => {
-      if (!document.hidden) {
-        setIndexFlashIdx((i) => (i + 1) % INDEX_FLASH_IMAGES.length);
-      }
-    }, INDEX_FLASH_MS);
-    return () => window.clearInterval(id);
-  }, [reduce, view]);
+  }, [detailProject, expandedCollageIdx, isSettled, stepView]);
 
   // Auto-browse loop in WORK (pauses on modal open, manual pause, hidden tab, or reduced motion)
   useEffect(() => {
@@ -160,18 +311,24 @@ export default function MinimalPortfolio() {
     return () => window.clearInterval(id);
   }, [honorIdx, honorPaused, reduce, stepHonor, view]);
 
-  // Keyboard shortcuts: 1-4 switch views, arrows step media, Escape closes sheet
+  // Keyboard shortcuts: Escape closes modals, arrows step media/collage, 1-4 switch views
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (expandedCollageIdx !== null) {
+        if (e.key === 'Escape') setExpandedCollageIdx(null);
+        if (e.key === 'ArrowRight') stepCollage(1);
+        if (e.key === 'ArrowLeft') stepCollage(-1);
+        return;
+      }
       if (e.key === 'Escape' && detailProject) {
         setDetailProject(null);
         return;
       }
-      if (detailProject) return;
-      if (e.key === '1') setView('index');
-      if (e.key === '2') setView('work');
-      if (e.key === '3') setView('honors');
-      if (e.key === '4') setView('contact');
+      if (detailProject || !isSettled) return;
+      if (e.key === '1') switchView('index');
+      if (e.key === '2') switchView('work');
+      if (e.key === '3') switchView('honors');
+      if (e.key === '4') switchView('contact');
       if (view === 'work') {
         if (e.key === 'ArrowRight') stepWork(1);
         if (e.key === 'ArrowLeft') stepWork(-1);
@@ -182,7 +339,7 @@ export default function MinimalPortfolio() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [detailProject, stepHonor, stepWork, view]);
+  }, [detailProject, expandedCollageIdx, isSettled, stepCollage, stepHonor, stepWork, view]);
 
   const handleCopy = () => {
     navigator.clipboard.writeText(contact.email);
@@ -192,6 +349,7 @@ export default function MinimalPortfolio() {
 
   const switchView = (next: ViewId) => {
     setDetailProject(null);
+    setExpandedCollageIdx(null);
     setView(next);
   };
 
@@ -200,15 +358,57 @@ export default function MinimalPortfolio() {
     ease: ease.out,
   };
 
+  // Smooth GPU-composited portrait and name targets for the continuous cover -> Index morph
+  const portraitTop = isDesktop
+    ? 'calc(50% - min(28vw, 390px) * 0.5805)'
+    : 'calc(50% - min(60vw, 238px) * 0.5805)';
+
+  const portraitTarget =
+    introPhase === 'reel'
+      ? { opacity: 0, x: '-50%', y: 0, scale: reduce ? 1 : 0.94 }
+      : introPhase === 'center'
+        ? { opacity: 1, x: '-50%', y: 0, scale: 1 }
+        : isDesktop
+          ? { opacity: 1, x: 'calc(-50% - min(21vw, 290px))', y: 0, scale: 1 }
+          : { opacity: 1, x: '-50%', y: 0, scale: 1 };
+
+  const nameTarget =
+    introPhase === 'reel'
+      ? { opacity: 0, x: '-50%', y: 'calc(-50% + 14px)', scale: reduce ? 1 : 0.92 }
+      : introPhase === 'center'
+        ? { opacity: 1, x: '-50%', y: '-50%', scale: 1 }
+        : isDesktop
+          ? { opacity: 1, x: 'calc(-50% + min(18vw, 255px))', y: '-50%', scale: 1 }
+          : { opacity: 1, x: '-50%', y: 'calc(-50% + 19svh)', scale: 1 };
+
+  const morphTransition = reduce
+    ? { duration: 0 }
+    : { duration: 0.95, ease: ease.inOut };
+
   return (
-    <div className="relative h-[100svh] w-full overflow-hidden bg-[#000000] text-[#FFFFFF] flex select-none">
+    <div className="relative h-[100svh] w-full overflow-hidden bg-[#000000] text-[#FFFFFF] select-none">
       {/* Screen-reader live region */}
       <span role="status" className="sr-only">
         {copied ? 'Email copied' : ''}
       </span>
 
-      {/* Left Vertical Swiss Spine (Desktop) */}
-      <aside className="hidden md:flex w-14 shrink-0 border-r border-white/12 flex-col items-center justify-between py-6 z-20 bg-[#000000]">
+      {/* Left Vertical Swiss Spine (Desktop) — rises upward once intro settles */}
+      <motion.aside
+        initial={false}
+        animate={
+          showNavChrome
+            ? { opacity: 1, y: 0 }
+            : { opacity: 0, y: reduce ? 0 : 28 }
+        }
+        transition={
+          reduce
+            ? { duration: 0 }
+            : { duration: 0.55, delay: view === 'index' && isSettled ? 0.34 : 0, ease: ease.out }
+        }
+        className={`hidden md:flex fixed left-0 top-0 bottom-0 w-14 border-r border-white/12 flex-col items-center justify-between py-6 z-30 bg-[#000000]/92 backdrop-blur-md ${
+          showNavChrome ? 'pointer-events-auto' : 'pointer-events-none'
+        }`}
+      >
         <button
           type="button"
           onClick={() => switchView('index')}
@@ -235,189 +435,349 @@ export default function MinimalPortfolio() {
             />
           ))}
         </div>
-      </aside>
+      </motion.aside>
 
-      {/* Main Architectural Frame */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Razor-Sharp Top Hairline Header */}
-        <header className="h-14 shrink-0 border-b border-white/12 flex items-center justify-between px-5 sm:px-8 z-20 bg-[#000000]">
-          <button
-            type="button"
-            onClick={() => switchView('index')}
-            className="md:hidden font-display text-[12px] font-bold tracking-[0.2em] text-white"
-          >
-            HS
-          </button>
+      {/* Razor-Sharp Top Hairline Header — rises upward into view after split settles */}
+      <motion.header
+        initial={false}
+        animate={
+          showNavChrome
+            ? { opacity: 1, y: 0 }
+            : { opacity: 0, y: reduce ? 0 : 28 }
+        }
+        transition={
+          reduce
+            ? { duration: 0 }
+            : { duration: 0.55, delay: view === 'index' && isSettled ? 0.26 : 0, ease: ease.out }
+        }
+        className={`fixed top-0 left-0 md:left-14 right-0 h-14 border-b border-white/12 flex items-center justify-between px-3.5 sm:px-8 z-30 bg-[#000000]/90 backdrop-blur-md ${
+          showNavChrome ? 'pointer-events-auto' : 'pointer-events-none'
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => switchView('index')}
+          className="md:hidden mr-2 shrink-0 font-display text-[12px] font-bold tracking-[0.2em] text-white"
+        >
+          HS
+        </button>
 
-          <nav aria-label="Primary" className="flex items-center h-full">
-            {VIEWS.map((item) => {
-              const active = view === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => switchView(item.id)}
-                  className={`relative h-full px-3 sm:px-5 font-mono text-[10.5px] sm:text-[11px] uppercase tracking-[0.18em] transition-colors flex items-center gap-2 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white ${
-                    active ? 'text-[#000000]' : 'text-neutral-500 hover:text-white'
-                  }`}
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="swiss-nav-block"
-                      transition={spring.selection}
-                      className="absolute inset-0 bg-[#FFFFFF]"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <span className="relative z-10 hidden sm:inline opacity-60">
-                    {item.num}
-                  </span>
-                  <span className="relative z-10 font-medium">{item.label}</span>
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-5 font-mono text-[10.5px] uppercase tracking-[0.18em] text-neutral-400">
-            <a
-              href={brand.dossierUrl}
-              download="Harman_Sadhwani_Resume.pdf"
-              className="hidden sm:inline hover:text-white transition-colors"
-            >
-              Resume
-            </a>
-            <a
-              href={brand.portfolioUrl}
-              download="Harman_Sadhwani_Portfolio_2026.pdf"
-              className="hover:text-white transition-colors"
-            >
-              PDF ↓
-            </a>
-          </div>
-        </header>
-
-        {/* Single Active Exhibition Stage — Scroll Moves Between Pages */}
-        <main className="relative flex-1 min-h-0 overflow-hidden">
-          <AnimatePresence mode="wait">
-            {/* 01 INDEX — Brutalist Asymmetric Split Poster */}
-            {view === 'index' && (
-              <motion.section
-                key="view-index"
-                initial={{ opacity: 0, filter: blur.panel }}
-                animate={{ opacity: 1, filter: 'blur(0px)', transition: { duration: 0.4, ease: ease.out } }}
-                exit={{ opacity: 0, filter: blur.panel, transition: { duration: 0.2, ease: ease.out } }}
-                className="h-full w-full grid grid-cols-1 lg:grid-cols-12"
+        <nav aria-label="Primary" className="flex items-center h-full min-w-0">
+          {VIEWS.map((item) => {
+            const active = view === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => switchView(item.id)}
+                className={`relative h-full px-2.5 sm:px-5 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.18em] transition-colors flex items-center gap-2 whitespace-nowrap focus-visible:outline focus-visible:outline-1 focus-visible:outline-white ${
+                  active ? 'text-[#000000]' : 'text-neutral-500 hover:text-white'
+                }`}
               >
-                <div className="relative lg:col-span-8 flex flex-col justify-between p-6 sm:p-10 lg:p-14 lg:border-r border-white/12 overflow-hidden">
-                  {/* Cover-style rapid stacked monochrome photo reel behind HARMAN Sadhwani */}
-                  <div className="absolute inset-0 pointer-events-none overflow-hidden" aria-hidden="true">
-                    {!reduce &&
-                      INDEX_FLASH_IMAGES.map((src, i) => {
-                        const active = i === indexFlashIdx;
-                        return (
-                          <motion.img
-                            key={src}
-                            src={src}
-                            alt=""
-                            loading="eager"
-                            decoding="sync"
-                            initial={false}
-                            animate={
-                              active
-                                ? {
-                                    opacity: 0.62,
-                                    scale: 1.03,
-                                    x: '0%',
-                                    transition: { duration: 0.14, ease: ease.out },
-                                  }
-                                : {
-                                    opacity: 0,
-                                    scale: 1.18,
-                                    x: i % 2 === 0 ? '-2.5%' : '2.5%',
-                                    transition: { duration: 0.08, ease: ease.out },
-                                  }
-                            }
-                            className="absolute inset-0 w-full h-full object-cover object-[center_18%] grayscale contrast-[1.16] brightness-[0.76] will-change-transform"
-                          />
-                        );
-                      })}
-                    <div
-                      className="absolute inset-0"
-                      style={{
-                        background:
-                          'radial-gradient(ellipse 72% 68% at 38% 50%, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.58) 72%, rgba(0,0,0,0.88) 100%)',
-                      }}
-                    />
-                  </div>
+                {active && (
+                  <motion.span
+                    layoutId="swiss-nav-block"
+                    transition={spring.selection}
+                    className="absolute inset-0 bg-[#FFFFFF]"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10 hidden sm:inline opacity-60">
+                  {item.num}
+                </span>
+                <span className="relative z-10 font-medium">{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
 
-                  <div className="hero-reveal relative z-10 flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.22em] text-neutral-400">
-                    <span>AI / Full-Stack</span>
-                    <span>India · Remote</span>
-                  </div>
+        <div className="flex items-center gap-5 shrink-0 font-mono text-[10px] sm:text-[10.5px] uppercase tracking-[0.14em] sm:tracking-[0.18em] text-neutral-400">
+          <a
+            href={brand.dossierUrl}
+            download="Harman_Sadhwani_Resume.pdf"
+            className="hidden sm:inline whitespace-nowrap hover:text-white transition-colors"
+          >
+            Resume
+          </a>
+          <a
+            href={brand.portfolioUrl}
+            download="Harman_Sadhwani_Portfolio_2026.pdf"
+            className="whitespace-nowrap hover:text-white transition-colors"
+          >
+            PDF ↓
+          </a>
+        </div>
+      </motion.header>
 
-                  <div className="relative z-10 my-auto py-6 sm:py-8">
-                    <img
-                      src={brand.portrait}
-                      alt="Harman Sadhwani"
-                      className="hero-reveal lg:hidden w-16 h-16 rounded-full object-cover object-top grayscale contrast-125 border border-white/30 mb-6"
-                    />
-                    <h1 className="hero-reveal font-display font-medium text-[clamp(3.3rem,11.5vw,9.5rem)] leading-[0.86] tracking-[-0.05em] text-white drop-shadow-[0_12px_40px_rgba(0,0,0,0.88)]">
-                      HARMAN
-                      <span className="block font-editorial italic font-normal text-[1.12em] tracking-[-0.02em] text-mono-shimmer">
-                        Sadhwani
-                      </span>
-                    </h1>
-                  </div>
-
-                  <div className="hero-reveal relative z-10 flex items-end justify-between gap-6">
-                    <button
-                      type="button"
-                      onClick={() => stepView(1)}
-                      className="inline-flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.2em] text-neutral-500 hover:text-white transition-colors"
-                    >
-                      <span>Scroll</span>
-                      <ArrowDown className="w-3 h-3" />
-                    </button>
-                    <PressButton
-                      onClick={() => switchView('work')}
-                      className="group inline-flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.22em] text-white border-b border-white/40 hover:border-white pb-1 transition-colors"
-                    >
-                      <span>Enter Work</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
-                    </PressButton>
-                  </div>
-                </div>
-
-                <div className="hidden lg:block lg:col-span-4 relative bg-[#080808] overflow-hidden">
-                  <motion.div
-                    initial={reduce ? undefined : { clipPath: 'inset(100% 0 0 0)' }}
-                    animate={{ clipPath: 'inset(0% 0 0 0)' }}
-                    transition={{ duration: 0.9, ease: ease.out, delay: 0.1 }}
-                    className="w-full h-full"
+      {/* Single Active Exhibition Stage — Scroll Moves Between Pages */}
+      <main className="relative h-full w-full overflow-hidden">
+        <AnimatePresence mode="wait">
+          {/* 01 INDEX — Full-Bleed Cover Montage Morphing Into Click-Through Repeating Collage */}
+          {view === 'index' && (
+            <motion.section
+              key="view-index"
+              initial={{ opacity: 0, filter: blur.panel }}
+              animate={{ opacity: 1, filter: 'blur(0px)', transition: { duration: 0.4, ease: ease.out } }}
+              exit={{ opacity: 0, filter: blur.panel, transition: { duration: 0.22, ease: ease.out } }}
+              className="relative h-full w-full overflow-hidden bg-[#000000]"
+            >
+              {/* Layer 1: Full-Bleed Interactive Repeating Collage (40 tiles of pot1–pot15) */}
+              <motion.div
+                initial={false}
+                animate={{
+                  opacity: isSettled ? 1 : 0,
+                  scale: isSettled ? 1 : 1.04,
+                }}
+                transition={reduce ? { duration: 0 } : { duration: 0.9, ease: ease.out }}
+                className={`absolute inset-0 z-0 grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-8 auto-rows-[minmax(0,1fr)] gap-[2px] bg-[#000000] p-[2px] ${
+                  isSettled ? 'pointer-events-auto' : 'pointer-events-none'
+                }`}
+                aria-label="Photo collage archive"
+              >
+                {COLLAGE_TILES.map((tile) => (
+                  <motion.button
+                    key={tile.id}
+                    type="button"
+                    tabIndex={isSettled ? 0 : -1}
+                    onClick={() => setExpandedCollageIdx(tile.srcIdx)}
+                    aria-label={`Expand archive photo ${String(tile.srcIdx + 1).padStart(2, '0')}`}
+                    initial={false}
+                    animate={{
+                      opacity: isSettled ? 1 : 0,
+                      scale: isSettled ? 1 : 0.96,
+                    }}
+                    transition={
+                      reduce
+                        ? { duration: 0 }
+                        : { duration: 0.55, delay: isSettled ? tile.delay : 0, ease: ease.out }
+                    }
+                    className="group relative h-full w-full overflow-hidden bg-[#0a0a0a] cursor-zoom-in focus-visible:outline focus-visible:outline-1 focus-visible:outline-white focus-visible:z-10 hover:z-10"
                   >
                     <img
-                      src={brand.portrait}
-                      alt="Harman Sadhwani"
-                      className="w-full h-full object-cover object-top grayscale contrast-[1.18] brightness-[0.88]"
+                      src={tile.src}
+                      alt=""
+                      loading="eager"
+                      style={{ filter: `grayscale(1) contrast(1.16) brightness(${tile.tone})` }}
+                      className="w-full h-full object-cover object-[center_18%] transition-[filter,transform] duration-500 [@media(hover:hover)_and_(pointer:fine)]:group-hover:!filter-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.06]"
                     />
-                  </motion.div>
-                  <div className="absolute bottom-6 left-6 right-6 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.2em] text-white/75 mix-blend-difference">
-                    <span>Portrait</span>
-                    <span>01</span>
-                  </div>
-                </div>
-              </motion.section>
-            )}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 border border-white/0 transition-colors duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-white/75"
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-black/75 font-mono text-[9px] tracking-[0.14em] text-white opacity-0 transition-opacity duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 tabular-nums"
+                    >
+                      {String(tile.srcIdx + 1).padStart(2, '0')}
+                    </span>
+                  </motion.button>
+                ))}
+              </motion.div>
 
-            {/* 02 WORK — Auto-Looping Exhibition Stage */}
-            {view === 'work' && (
-              <motion.section
-                key="view-work"
-                initial={{ opacity: 0, filter: blur.panel }}
-                animate={{ opacity: 1, filter: 'blur(0px)', transition: { duration: 0.38, ease: ease.out } }}
-                exit={{ opacity: 0, filter: blur.panel, transition: { duration: 0.2, ease: ease.out } }}
-                className="h-full min-h-0 w-full grid grid-cols-1 lg:grid-cols-12"
-              >
+              {/* Soft radial vignette over collage (always click-through) */}
+              <motion.div
+                initial={false}
+                animate={{ opacity: isSettled ? 1 : 0 }}
+                transition={reduce ? { duration: 0 } : { duration: 0.9, ease: ease.out }}
+                className="pointer-events-none absolute inset-0 z-[1]"
+                style={{
+                  background:
+                    'radial-gradient(ellipse 80% 74% at 50% 50%, rgba(0,0,0,0.22) 0%, rgba(0,0,0,0.44) 72%, rgba(0,0,0,0.68) 100%)',
+                }}
+                aria-hidden="true"
+              />
+
+              {/* Layer 2: Cover Rapid Flashing Monochrome Reel (fades out cleanly & unmounts once settled) */}
+              {!reduce && reelMounted && (
+                <motion.div
+                  initial={false}
+                  animate={{
+                    opacity: introPhase === 'reel' ? 1 : introPhase === 'center' ? 0.5 : 0,
+                  }}
+                  transition={{ duration: 0.78, ease: ease.out }}
+                  className="pointer-events-none absolute inset-0 z-[2] overflow-hidden"
+                  aria-hidden="true"
+                >
+                  {COVER_IMAGES.map((src, i) => {
+                    const active = i === reelFrameIdx;
+                    return (
+                      <img
+                        key={src}
+                        src={src}
+                        alt=""
+                        loading="eager"
+                        decoding="async"
+                        style={{
+                          opacity: active ? (introPhase === 'reel' ? 0.74 : 0.44) : 0,
+                          transform: active
+                            ? 'scale(1.03) translateX(0%)'
+                            : `scale(1.16) translateX(${reelStep % 2 === 0 ? '-2.5%' : '2.5%'})`,
+                          transition: active
+                            ? 'opacity 60ms ease-out, transform 140ms ease-out'
+                            : 'opacity 50ms ease-out',
+                        }}
+                        className={`absolute inset-0 w-full h-full object-cover object-[center_18%] grayscale contrast-[1.18] brightness-[0.72] ${
+                          active ? 'will-change-transform' : ''
+                        }`}
+                      />
+                    );
+                  })}
+                  <div
+                    className="absolute inset-0 mono-grain"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse 68% 62% at 50% 50%, rgba(5,5,5,0.22) 0%, rgba(5,5,5,0.78) 72%, rgba(0,0,0,0.96) 100%)',
+                    }}
+                  />
+                </motion.div>
+              )}
+
+              {/* Cover Architectural Corner Frame & Reel Counter (fades out once settled) */}
+              {!reduce && reelMounted && (
+                <motion.div
+                  initial={false}
+                  animate={{ opacity: isSettled ? 0 : 1 }}
+                  transition={{ duration: 0.45, ease: ease.out }}
+                  className="pointer-events-none absolute inset-0 z-[3]"
+                  aria-hidden="true"
+                >
+                  <div className="preloader-hud-frame">
+                    <span className="preloader-corner tl" />
+                    <span className="preloader-corner tr" />
+                    <span className="preloader-corner bl" />
+                    <span className="preloader-corner br" />
+                  </div>
+
+                  <div className="preloader-hud-top">
+                    <div className="preloader-monogram">
+                      <span className="preloader-monogram-badge">HS</span>
+                      <span>Portfolio · 2026</span>
+                    </div>
+                    <div className="preloader-counter tabular-nums">
+                      <span className="preloader-counter-dot" />
+                      <span>Frame </span>
+                      <span className="preloader-counter-num">
+                        {String(Math.min(COVER_IMAGES.length, reelFrameIdx + 1)).padStart(2, '0')}
+                      </span>
+                      <span className="preloader-counter-total"> / {COVER_IMAGES.length}</span>
+                    </div>
+                  </div>
+
+                  <div className="preloader-progress">
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: assetsReady ? 1 : 0 }}
+                      transition={{ duration: assetsReady ? REEL_TOTAL_DURATION_MS / 1000 : 0.2, ease: 'linear' }}
+                      className="preloader-progress-fill"
+                      style={{ transformOrigin: 'left center' }}
+                    />
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Layer 3: Morphing Safe-Zone Stage (EVERYTHING foreground is strictly click-through) */}
+              <div className="pointer-events-none absolute inset-0 md:left-14 top-14 z-10 overflow-hidden">
+                {/* Portrait: enters dead center after flashing burst, then glides LEFT (gaze leads right toward name) */}
+                <motion.div
+                  initial={false}
+                  animate={portraitTarget}
+                  transition={morphTransition}
+                  style={{ left: '50%', top: portraitTop, bottom: 0, transformOrigin: '50% 100%' }}
+                  className="pointer-events-none absolute flex justify-center items-end will-change-transform"
+                >
+                  <img
+                    src={brand.portrait}
+                    alt="Harman Sadhwani"
+                    className="h-full w-auto max-w-none object-contain object-bottom grayscale contrast-[1.18] brightness-[0.94] drop-shadow-[0_22px_48px_rgba(0,0,0,0.85)]"
+                  />
+                </motion.div>
+
+                {/* Name + Eyebrow: starts overlaid directly across center portrait, then glides RIGHT (always click-through) */}
+                <motion.div
+                  initial={false}
+                  animate={nameTarget}
+                  transition={morphTransition}
+                  style={{ left: '50%', top: '50%' }}
+                  className="pointer-events-none absolute text-center md:text-left whitespace-nowrap will-change-transform"
+                >
+                  <motion.div
+                    aria-hidden="true"
+                    initial={false}
+                    animate={{ opacity: isSettled ? 1 : 0 }}
+                    transition={reduce ? { duration: 0 } : { duration: 0.65, ease: ease.out }}
+                    className="pointer-events-none absolute -inset-x-10 -inset-y-8 -z-10"
+                    style={{
+                      background:
+                        'radial-gradient(ellipse 66% 62% at 48% 50%, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.34) 56%, rgba(0,0,0,0) 100%)',
+                    }}
+                  />
+                  <motion.div
+                    initial={false}
+                    animate={{ opacity: introPhase === 'reel' ? 0 : 1 }}
+                    transition={reduce ? { duration: 0 } : { duration: 0.45, ease: ease.out }}
+                    className="mb-2 sm:mb-3 flex items-center justify-center md:justify-start gap-2.5 font-mono text-[10px] sm:text-[10.5px] uppercase tracking-[0.22em] text-neutral-300 drop-shadow-[0_2px_16px_rgba(0,0,0,0.95)]"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                    <span>AI / Full-Stack · India</span>
+                  </motion.div>
+
+                  <h1 className="font-display font-medium text-[clamp(2.55rem,11vw,7.4rem)] md:text-[clamp(2.9rem,7.2vw,7.2rem)] leading-[0.86] tracking-[-0.05em] text-white drop-shadow-[0_14px_42px_rgba(0,0,0,0.95)]">
+                    HARMAN
+                    <span className="block font-editorial italic font-normal text-[1.12em] tracking-[-0.02em] text-mono-shimmer">
+                      Sadhwani
+                    </span>
+                  </h1>
+
+                  <motion.div
+                    initial={false}
+                    animate={{ opacity: introPhase === 'reel' ? 0 : 0.85 }}
+                    transition={reduce ? { duration: 0 } : { duration: 0.5, delay: 0.12, ease: ease.out }}
+                    className="mt-3 sm:mt-4 font-mono text-[9.5px] sm:text-[10.5px] uppercase tracking-[0.24em] text-neutral-300 drop-shadow-[0_2px_16px_rgba(0,0,0,0.95)]"
+                  >
+                    {isSettled ? 'Click any frame to expand' : 'Creative Systems · Agentic AI'}
+                  </motion.div>
+                </motion.div>
+
+                {/* Minimal Bottom Action Strip — rises upward with the nav (only the two corner controls capture clicks) */}
+                <motion.div
+                  initial={false}
+                  animate={isSettled ? { opacity: 1, y: 0 } : { opacity: 0, y: reduce ? 0 : 20 }}
+                  transition={reduce ? { duration: 0 } : { duration: 0.55, delay: 0.36, ease: ease.out }}
+                  className="pointer-events-none absolute bottom-5 sm:bottom-7 left-5 right-5 sm:left-8 sm:right-8 flex items-end justify-between gap-4"
+                >
+                  <button
+                    type="button"
+                    onClick={() => stepView(1)}
+                    className={`${
+                      isSettled ? 'pointer-events-auto' : 'pointer-events-none'
+                    } inline-flex items-center gap-2 px-3 py-1.5 bg-black/72 backdrop-blur-md border border-white/18 font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-300 hover:text-white hover:border-white/50 transition-colors`}
+                  >
+                    <span>Scroll</span>
+                    <ArrowDown className="w-3 h-3" />
+                  </button>
+                  <PressButton
+                    onClick={() => switchView('work')}
+                    className={`${
+                      isSettled ? 'pointer-events-auto' : 'pointer-events-none'
+                    } group inline-flex items-center gap-3 px-4 py-1.5 bg-black/75 backdrop-blur-md border border-white/30 font-mono text-[10.5px] uppercase tracking-[0.22em] text-white hover:bg-white hover:text-black transition-colors`}
+                  >
+                    <span>Enter Work</span>
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+                  </PressButton>
+                </motion.div>
+              </div>
+            </motion.section>
+          )}
+
+          {/* 02 WORK — Auto-Looping Exhibition Stage */}
+          {view === 'work' && (
+            <motion.section
+              key="view-work"
+              initial={{ opacity: 0, filter: blur.panel }}
+              animate={{ opacity: 1, filter: 'blur(0px)', transition: { duration: 0.38, ease: ease.out } }}
+              exit={{ opacity: 0, filter: blur.panel, transition: { duration: 0.2, ease: ease.out } }}
+              className="h-full min-h-0 w-full pt-14 md:pl-14 grid grid-cols-1 lg:grid-cols-12"
+            >
                 <div className="lg:col-span-4 min-h-0 flex flex-col justify-between p-5 sm:p-7 lg:p-8 lg:border-r border-white/12 overflow-y-auto">
                   <div className="flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.22em] text-neutral-500 shrink-0">
                     <span>
@@ -595,115 +955,96 @@ export default function MinimalPortfolio() {
               </motion.section>
             )}
 
-            {/* 03 HONORS — Auto-Looping Odometer + Unframed Plate */}
+            {/* 03 HONORS — Interactive Certificate Collage + Single Active Showcase */}
             {view === 'honors' && (
               <motion.section
                 key="view-honors"
                 initial={{ opacity: 0, filter: blur.panel }}
                 animate={{ opacity: 1, filter: 'blur(0px)', transition: { duration: 0.38, ease: ease.out } }}
                 exit={{ opacity: 0, filter: blur.panel, transition: { duration: 0.2, ease: ease.out } }}
-                className="h-full w-full grid grid-cols-1 lg:grid-cols-12"
+                className="h-full w-full pt-14 md:pl-14 grid grid-cols-1 lg:grid-cols-12 min-h-0"
               >
-                <div className="lg:col-span-4 flex flex-col justify-between p-6 sm:p-10 lg:border-r border-white/12">
-                  <div className="flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.22em] text-neutral-500">
-                    <span>Evidence</span>
-                    {!reduce && (
-                      <button
-                        type="button"
-                        onClick={() => setHonorPaused((p) => !p)}
-                        className="inline-flex items-center gap-1.5 text-neutral-400 hover:text-white transition-colors"
-                        aria-label={honorPaused ? 'Resume auto-browse' : 'Pause auto-browse'}
-                      >
-                        {honorPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
-                        <span>{honorPaused ? 'Play' : 'Loop'}</span>
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="my-auto py-6">
-                    <div className="flex items-baseline gap-2 overflow-hidden">
-                      <AnimatePresence mode="wait">
-                        <motion.span
-                          key={honorIdx}
-                          initial={{ opacity: 0, y: reduce ? 0 : 22, filter: blur.icon }}
-                          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                          exit={{ opacity: 0, y: reduce ? 0 : -22, filter: blur.icon, transition: motionTransition.swap }}
-                          transition={spring.slide}
-                          className="font-display font-light text-[clamp(4.5rem,9vw,7.5rem)] leading-none tracking-[-0.05em] text-white tabular-nums"
+                {/* Left: All Certificates Collage (click any tile to display it & continue auto-loop) */}
+                <div
+                  className="order-2 lg:order-1 lg:col-span-6 h-[220px] sm:h-[260px] lg:h-full min-h-0 lg:border-r border-t lg:border-t-0 border-white/12 bg-[#000000] p-[2px] overflow-hidden"
+                  aria-label="Certificates collage"
+                >
+                  <div className="h-full w-full grid grid-cols-5 lg:grid-cols-3 lg:grid-rows-5 gap-[2px] auto-rows-[minmax(0,1fr)]">
+                    {achievementsList.map((cert, i) => {
+                      const active = i === honorIdx;
+                      return (
+                        <button
+                          key={cert.id}
+                          type="button"
+                          onClick={() => setHonorIdx(i)}
+                          aria-label={`View certificate ${String(i + 1).padStart(2, '0')}: ${cert.title}`}
+                          aria-pressed={active}
+                          className="group relative h-full w-full overflow-hidden bg-[#0a0a0a] cursor-pointer focus-visible:outline focus-visible:outline-1 focus-visible:outline-white focus-visible:z-10 hover:z-10"
                         >
-                          {String(honorIdx + 1).padStart(2, '0')}
-                        </motion.span>
-                      </AnimatePresence>
-                      <span className="font-mono text-[14px] text-neutral-600 tabular-nums">
-                        / {achievementsList.length}
-                      </span>
-                    </div>
-
-                    {/* Live auto-browse progress line */}
-                    <div className="mt-4 h-[1px] w-full bg-white/12 overflow-hidden">
-                      {!honorPaused && !reduce && (
-                        <motion.div
-                          key={`hprog-${honorIdx}`}
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: 1 }}
-                          transition={{ duration: HONOR_INTERVAL_MS / 1000, ease: 'linear' }}
-                          className="h-full w-full bg-white origin-left"
-                        />
-                      )}
-                    </div>
-
-                    <AnimatePresence mode="wait">
-                      <motion.div
-                        key={honor.id}
-                        initial={{ opacity: 0, filter: blur.icon, y: reduce ? 0 : 8 }}
-                        animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
-                        exit={{ opacity: 0, filter: blur.icon, transition: motionTransition.swap }}
-                        transition={motionTransition.reveal}
-                        className="mt-6"
-                      >
-                        <h2 className="font-display text-[20px] sm:text-[24px] font-medium tracking-[-0.02em] text-white leading-snug">
-                          {honor.title}
-                        </h2>
-                        <p className="font-editorial italic text-[19px] text-neutral-400 mt-1.5">
-                          {honor.result}
-                        </p>
-                      </motion.div>
-                    </AnimatePresence>
-                  </div>
-
-                  <div className="flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.18em]">
-                    <div className="flex items-center gap-5 text-neutral-400">
-                      <button
-                        type="button"
-                        onClick={() => stepHonor(-1)}
-                        className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
-                      >
-                        <ArrowLeft className="w-3.5 h-3.5" />
-                        <span>Prev</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => stepHonor(1)}
-                        className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
-                      >
-                        <span>Next</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                    <a
-                      href={honor.certificateRef}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-white hover:opacity-75 transition-opacity inline-flex items-center gap-1"
-                    >
-                      <span>Full</span>
-                      <ArrowUpRight className="w-3 h-3" />
-                    </a>
+                          <img
+                            src={cert.certificateRef}
+                            alt={cert.title}
+                            loading="eager"
+                            className={`w-full h-full object-cover transition-[filter,transform,opacity] duration-500 ${
+                              active
+                                ? 'grayscale-0 contrast-[1.06] brightness-100 scale-[1.02]'
+                                : 'grayscale contrast-[1.12] brightness-[0.46] [@media(hover:hover)_and_(pointer:fine)]:group-hover:grayscale-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:brightness-90 [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.04]'
+                            }`}
+                          />
+                          <span
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute inset-0 border transition-colors duration-300 ${
+                              active
+                                ? 'border-white'
+                                : 'border-white/0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-white/60'
+                            }`}
+                          />
+                          <span
+                            aria-hidden="true"
+                            className={`pointer-events-none absolute bottom-1.5 left-1.5 px-1.5 py-0.5 font-mono text-[9px] tracking-[0.14em] tabular-nums transition-opacity duration-300 ${
+                              active
+                                ? 'bg-white text-black opacity-100'
+                                : 'bg-black/75 text-white opacity-0 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100'
+                            }`}
+                          >
+                            {String(i + 1).padStart(2, '0')}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                <div className="lg:col-span-8 p-6 sm:p-12 lg:p-16 flex items-center justify-center bg-[#060606] min-h-0">
-                  <div className="relative w-full h-full max-w-3xl flex items-center justify-center">
+                {/* Right: Single Active Certificate + Odometer & Controls */}
+                <div className="order-1 lg:order-2 lg:col-span-6 flex flex-col justify-between p-5 sm:p-8 lg:p-10 bg-[#060606] min-h-0 flex-1">
+                  <div className="flex items-center justify-between font-mono text-[10.5px] uppercase tracking-[0.22em] text-neutral-500 shrink-0">
+                    <span>Evidence</span>
+                    <div className="flex items-center gap-5">
+                      {!reduce && (
+                        <button
+                          type="button"
+                          onClick={() => setHonorPaused((p) => !p)}
+                          className="inline-flex items-center gap-1.5 text-neutral-400 hover:text-white transition-colors"
+                          aria-label={honorPaused ? 'Resume auto-browse' : 'Pause auto-browse'}
+                        >
+                          {honorPaused ? <Play className="w-3 h-3" /> : <Pause className="w-3 h-3" />}
+                          <span>{honorPaused ? 'Play' : 'Loop'}</span>
+                        </button>
+                      )}
+                      <a
+                        href={honor.certificateRef}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-white hover:opacity-75 transition-opacity inline-flex items-center gap-1"
+                      >
+                        <span>Full</span>
+                        <ArrowUpRight className="w-3 h-3" />
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Featured Single Certificate Plate */}
+                  <div className="relative flex-1 min-h-0 my-4 sm:my-6 flex items-center justify-center">
                     <AnimatePresence mode="wait">
                       <motion.img
                         key={honor.id}
@@ -732,6 +1073,81 @@ export default function MinimalPortfolio() {
                       />
                     </AnimatePresence>
                   </div>
+
+                  {/* Bottom Odometer, Progress Line, Title & Prev/Next */}
+                  <div className="shrink-0">
+                    <div className="flex items-end justify-between gap-4">
+                      <div className="min-w-0">
+                        <div className="flex items-baseline gap-2 overflow-hidden">
+                          <AnimatePresence mode="wait">
+                            <motion.span
+                              key={honorIdx}
+                              initial={{ opacity: 0, y: reduce ? 0 : 18, filter: blur.icon }}
+                              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                              exit={{ opacity: 0, y: reduce ? 0 : -18, filter: blur.icon, transition: motionTransition.swap }}
+                              transition={spring.slide}
+                              className="font-display font-light text-[clamp(2.8rem,5.5vw,4.6rem)] leading-none tracking-[-0.05em] text-white tabular-nums"
+                            >
+                              {String(honorIdx + 1).padStart(2, '0')}
+                            </motion.span>
+                          </AnimatePresence>
+                          <span className="font-mono text-[13px] text-neutral-600 tabular-nums">
+                            / {achievementsList.length}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-5 font-mono text-[10.5px] uppercase tracking-[0.18em] text-neutral-400 shrink-0 pb-1">
+                        <button
+                          type="button"
+                          onClick={() => stepHonor(-1)}
+                          className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+                        >
+                          <ArrowLeft className="w-3.5 h-3.5" />
+                          <span>Prev</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => stepHonor(1)}
+                          className="inline-flex items-center gap-1.5 hover:text-white transition-colors"
+                        >
+                          <span>Next</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Live auto-browse progress line */}
+                    <div className="mt-3 h-[1px] w-full bg-white/12 overflow-hidden">
+                      {!honorPaused && !reduce && (
+                        <motion.div
+                          key={`hprog-${honorIdx}`}
+                          initial={{ scaleX: 0 }}
+                          animate={{ scaleX: 1 }}
+                          transition={{ duration: HONOR_INTERVAL_MS / 1000, ease: 'linear' }}
+                          className="h-full w-full bg-white origin-left"
+                        />
+                      )}
+                    </div>
+
+                    <AnimatePresence mode="wait">
+                      <motion.div
+                        key={honor.id}
+                        initial={{ opacity: 0, filter: blur.icon, y: reduce ? 0 : 6 }}
+                        animate={{ opacity: 1, filter: 'blur(0px)', y: 0 }}
+                        exit={{ opacity: 0, filter: blur.icon, transition: motionTransition.swap }}
+                        transition={motionTransition.reveal}
+                        className="mt-3.5 min-w-0"
+                      >
+                        <h2 className="font-display text-[17px] sm:text-[20px] font-medium tracking-[-0.02em] text-white leading-snug truncate">
+                          {honor.title}
+                        </h2>
+                        <p className="font-editorial italic text-[17px] text-neutral-400 truncate">
+                          {honor.result}
+                        </p>
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
                 </div>
               </motion.section>
             )}
@@ -743,7 +1159,7 @@ export default function MinimalPortfolio() {
                 initial={{ opacity: 0, filter: blur.panel }}
                 animate={{ opacity: 1, filter: 'blur(0px)', transition: { duration: 0.4, ease: ease.out } }}
                 exit={{ opacity: 0, filter: blur.panel, transition: { duration: 0.2, ease: ease.out } }}
-                className="relative h-full w-full overflow-hidden flex items-center justify-center"
+                className="relative h-full w-full pt-14 md:pl-14 overflow-hidden flex items-center justify-center"
               >
                 {/* Dual Full-Bleed Clickable Document Backgrounds: Resume (Left) & Portfolio PDF (Right) */}
                 <div className="absolute inset-0 grid grid-cols-1 md:grid-cols-2">
@@ -870,7 +1286,128 @@ export default function MinimalPortfolio() {
             )}
           </AnimatePresence>
         </main>
-      </div>
+
+      {/* Full-Color Archive Collage Lightbox (opens when any collage tile is clicked) */}
+      <AnimatePresence>
+        {expandedCollageIdx !== null && (
+          <motion.div
+            key="collage-lightbox-backdrop"
+            initial={{ backgroundColor: 'rgba(0,0,0,0)', backdropFilter: 'blur(0px)' }}
+            animate={{ backgroundColor: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(16px)' }}
+            exit={{ backgroundColor: 'rgba(0,0,0,0)', backdropFilter: 'blur(0px)' }}
+            transition={motionTransition.overlay}
+            onClick={() => setExpandedCollageIdx(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Archive photo ${String(expandedCollageIdx + 1).padStart(2, '0')} of ${COVER_IMAGES.length}`}
+            className="fixed inset-0 z-50 flex flex-col items-center justify-between p-5 sm:p-8"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.22em] text-neutral-300"
+            >
+              <span className="tabular-nums">
+                Frame {String(expandedCollageIdx + 1).padStart(2, '0')} / {String(COVER_IMAGES.length).padStart(2, '0')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setExpandedCollageIdx(null)}
+                aria-label="Close expanded photo"
+                className="inline-flex items-center gap-2 px-3 py-1.5 border border-white/25 bg-black/60 text-white hover:bg-white hover:text-black transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-white"
+              >
+                <span>Close</span>
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+
+            <div className="relative flex-1 min-h-0 w-full flex items-center justify-center py-6">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  stepCollage(-1);
+                }}
+                aria-label="Previous archive photo"
+                className="absolute left-0 sm:left-2 z-10 inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 border border-white/25 bg-black/65 backdrop-blur-md text-white hover:bg-white hover:text-black transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-white"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+
+              <AnimatePresence mode="wait">
+                <motion.img
+                  key={expandedCollageIdx}
+                  src={COVER_IMAGES[expandedCollageIdx]}
+                  alt={`Archive portrait ${String(expandedCollageIdx + 1).padStart(2, '0')}`}
+                  onClick={(e) => e.stopPropagation()}
+                  initial={{
+                    opacity: 0,
+                    scale: reduce ? 1 : 0.94,
+                    filter: blur.surface,
+                  }}
+                  animate={{
+                    opacity: 1,
+                    scale: 1,
+                    filter: 'blur(0px)',
+                    transition: {
+                      opacity: motionTransition.dialogFade,
+                      filter: motionTransition.dialogFade,
+                      scale: spring.dialog,
+                    },
+                  }}
+                  exit={{
+                    opacity: 0,
+                    scale: reduce ? 1 : 0.96,
+                    filter: blur.surface,
+                    transition: motionTransition.dismiss,
+                  }}
+                  className="max-h-full max-w-[calc(100%-5.5rem)] sm:max-w-[calc(100%-8rem)] object-contain border border-white/20 shadow-[0_32px_100px_rgba(0,0,0,0.9)]"
+                />
+              </AnimatePresence>
+
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  stepCollage(1);
+                }}
+                aria-label="Next archive photo"
+                className="absolute right-0 sm:right-2 z-10 inline-flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 border border-white/25 bg-black/65 backdrop-blur-md text-white hover:bg-white hover:text-black transition-colors focus-visible:outline focus-visible:outline-1 focus-visible:outline-white"
+              >
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="flex items-center gap-1.5 overflow-x-auto max-w-full py-1"
+              aria-label="Archive thumbnails"
+            >
+              {COVER_IMAGES.map((src, i) => {
+                const active = i === expandedCollageIdx;
+                return (
+                  <button
+                    key={src}
+                    type="button"
+                    onClick={() => setExpandedCollageIdx(i)}
+                    aria-label={`View photo ${String(i + 1).padStart(2, '0')}`}
+                    className={`w-9 h-9 sm:w-10 sm:h-10 shrink-0 overflow-hidden border transition-opacity ${
+                      active ? 'border-white opacity-100' : 'border-white/15 opacity-45 hover:opacity-85'
+                    }`}
+                  >
+                    <img
+                      src={src}
+                      alt=""
+                      className={`w-full h-full object-cover object-[center_18%] ${
+                        active ? '' : 'grayscale'
+                      }`}
+                    />
+                  </button>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Sharp Minimal Project Detail Sheet (appears only on demand) */}
       <AnimatePresence>
