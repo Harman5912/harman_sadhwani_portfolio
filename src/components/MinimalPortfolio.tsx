@@ -153,14 +153,24 @@ export default function MinimalPortfolio() {
         setAssetsReady(true);
       }
     };
-    const fallback = window.setTimeout(finish, 900);
+    const fallback = window.setTimeout(finish, 2600);
     const urls = [brand.portrait, ...COVER_IMAGES];
     Promise.all(
-      urls.map((src) => {
-        const img = new Image();
-        img.src = src;
-        return typeof img.decode === 'function' ? img.decode().catch(() => undefined) : Promise.resolve();
-      })
+      urls.map(
+        (src) =>
+          new Promise<void>((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+              if (typeof img.decode === 'function') {
+                img.decode().catch(() => undefined).finally(() => resolve());
+              } else {
+                resolve();
+              }
+            };
+            img.onerror = () => resolve();
+            img.src = src;
+          })
+      )
     ).then(finish);
     return () => {
       done = true;
@@ -516,63 +526,65 @@ export default function MinimalPortfolio() {
           {view === 'index' && (
             <motion.section
               key="view-index"
-              initial={{ opacity: 0, filter: blur.panel }}
-              animate={{ opacity: 1, filter: 'blur(0px)', transition: { duration: 0.4, ease: ease.out } }}
-              exit={{ opacity: 0, filter: blur.panel, transition: { duration: 0.22, ease: ease.out } }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: { duration: 0.35, ease: ease.out } }}
+              exit={{ opacity: 0, transition: { duration: 0.2, ease: ease.out } }}
               className="relative h-full w-full overflow-hidden bg-[#000000]"
             >
               {/* Layer 1: Full-Bleed Interactive Repeating Collage (40 tiles of pot1–pot15) */}
-              <motion.div
-                initial={false}
-                animate={{
-                  opacity: isSettled ? 1 : 0,
-                  scale: isSettled ? 1 : 1.04,
-                }}
-                transition={reduce ? { duration: 0 } : { duration: 0.9, ease: ease.out }}
-                className={`absolute inset-0 z-0 grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-8 auto-rows-[minmax(0,1fr)] gap-[2px] bg-[#000000] p-[2px] ${
-                  isSettled ? 'pointer-events-auto' : 'pointer-events-none'
-                }`}
-                aria-label="Photo collage archive"
-              >
-                {COLLAGE_TILES.map((tile) => (
-                  <motion.button
-                    key={tile.id}
-                    type="button"
-                    tabIndex={isSettled ? 0 : -1}
-                    onClick={() => setExpandedCollageIdx(tile.srcIdx)}
-                    aria-label={`Expand archive photo ${String(tile.srcIdx + 1).padStart(2, '0')}`}
-                    initial={false}
-                    animate={{
-                      opacity: isSettled ? 1 : 0,
-                      scale: isSettled ? 1 : 0.96,
-                    }}
-                    transition={
-                      reduce
-                        ? { duration: 0 }
-                        : { duration: 0.55, delay: isSettled ? tile.delay : 0, ease: ease.out }
-                    }
-                    className="group relative h-full w-full overflow-hidden bg-[#0a0a0a] cursor-zoom-in focus-visible:outline focus-visible:outline-1 focus-visible:outline-white focus-visible:z-10 hover:z-10"
-                  >
-                    <img
-                      src={tile.src}
-                      alt=""
-                      loading="eager"
-                      style={{ filter: `grayscale(1) contrast(1.16) brightness(${tile.tone})` }}
-                      className="w-full h-full object-cover object-[center_18%] transition-[filter,transform] duration-500 [@media(hover:hover)_and_(pointer:fine)]:group-hover:!filter-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.06]"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 border border-white/0 transition-colors duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-white/75"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-black/75 font-mono text-[9px] tracking-[0.14em] text-white opacity-0 transition-opacity duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 tabular-nums"
+              {introPhase !== 'reel' && (
+                <motion.div
+                  initial={false}
+                  animate={{
+                    opacity: isSettled ? 1 : 0,
+                    scale: isSettled ? 1 : 1.04,
+                  }}
+                  transition={reduce ? { duration: 0 } : { duration: 0.9, ease: ease.out }}
+                  className={`absolute inset-0 z-0 grid grid-cols-4 sm:grid-cols-5 lg:grid-cols-8 auto-rows-[minmax(0,1fr)] gap-[2px] bg-[#000000] p-[2px] ${
+                    isSettled ? 'pointer-events-auto' : 'pointer-events-none'
+                  }`}
+                  aria-label="Photo collage archive"
+                >
+                  {COLLAGE_TILES.map((tile) => (
+                    <motion.button
+                      key={tile.id}
+                      type="button"
+                      tabIndex={isSettled ? 0 : -1}
+                      onClick={() => setExpandedCollageIdx(tile.srcIdx)}
+                      aria-label={`Expand archive photo ${String(tile.srcIdx + 1).padStart(2, '0')}`}
+                      initial={false}
+                      animate={{
+                        opacity: isSettled ? 1 : 0,
+                        scale: isSettled ? 1 : 0.96,
+                      }}
+                      transition={
+                        reduce
+                          ? { duration: 0 }
+                          : { duration: 0.55, delay: isSettled ? tile.delay : 0, ease: ease.out }
+                      }
+                      className="group relative h-full w-full overflow-hidden bg-[#0a0a0a] cursor-zoom-in focus-visible:outline focus-visible:outline-1 focus-visible:outline-white focus-visible:z-10 hover:z-10"
                     >
-                      {String(tile.srcIdx + 1).padStart(2, '0')}
-                    </span>
-                  </motion.button>
-                ))}
-              </motion.div>
+                      <img
+                        src={tile.src}
+                        alt=""
+                        decoding="async"
+                        style={{ filter: `grayscale(1) contrast(1.16) brightness(${tile.tone})` }}
+                        className="w-full h-full object-cover object-[center_18%] transition-[filter,transform] duration-500 [@media(hover:hover)_and_(pointer:fine)]:group-hover:!filter-none [@media(hover:hover)_and_(pointer:fine)]:group-hover:scale-[1.06]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 border border-white/0 transition-colors duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:border-white/75"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none absolute bottom-1.5 left-1.5 px-1.5 py-0.5 bg-black/75 font-mono text-[9px] tracking-[0.14em] text-white opacity-0 transition-opacity duration-300 [@media(hover:hover)_and_(pointer:fine)]:group-hover:opacity-100 tabular-nums"
+                      >
+                        {String(tile.srcIdx + 1).padStart(2, '0')}
+                      </span>
+                    </motion.button>
+                  ))}
+                </motion.div>
+              )}
 
               {/* Soft radial vignette over collage (always click-through) */}
               <motion.div
@@ -592,9 +604,9 @@ export default function MinimalPortfolio() {
                 <motion.div
                   initial={false}
                   animate={{
-                    opacity: introPhase === 'reel' ? 1 : introPhase === 'center' ? 0.5 : 0,
+                    opacity: !assetsReady ? 0 : introPhase === 'reel' ? 1 : introPhase === 'center' ? 0.5 : 0,
                   }}
-                  transition={{ duration: 0.78, ease: ease.out }}
+                  transition={{ duration: introPhase === 'reel' ? 0.2 : 0.78, ease: ease.out }}
                   className="pointer-events-none absolute inset-0 z-[2] overflow-hidden"
                   aria-hidden="true"
                 >
@@ -606,19 +618,16 @@ export default function MinimalPortfolio() {
                         src={src}
                         alt=""
                         loading="eager"
-                        decoding="async"
+                        decoding="sync"
                         style={{
                           opacity: active ? (introPhase === 'reel' ? 0.74 : 0.44) : 0,
-                          transform: active
-                            ? 'scale(1.03) translateX(0%)'
-                            : `scale(1.16) translateX(${reelStep % 2 === 0 ? '-2.5%' : '2.5%'})`,
+                          transform: active ? 'scale(1.02)' : 'scale(1.08)',
                           transition: active
                             ? 'opacity 60ms ease-out, transform 140ms ease-out'
                             : 'opacity 50ms ease-out',
+                          backfaceVisibility: 'hidden',
                         }}
-                        className={`absolute inset-0 w-full h-full object-cover object-[center_18%] grayscale contrast-[1.18] brightness-[0.72] ${
-                          active ? 'will-change-transform' : ''
-                        }`}
+                        className="absolute inset-0 w-full h-full object-cover object-[center_18%] grayscale contrast-[1.18] brightness-[0.72]"
                       />
                     );
                   })}
